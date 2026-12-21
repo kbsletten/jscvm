@@ -1,18 +1,36 @@
+export const TK_IGNORE = 0b01000000;
+export const TK_KEYWORD = 0b001000000;
+
 export const TK_NONE = 0;
-export const TK_WHITESPACE = 1;
+export const TK_WHITESPACE = TK_IGNORE | 1;
+export const TK_COMMENT = TK_IGNORE | 2;
+export const TK_ID = 3;
+export const TK_IF = TK_KEYWORD | 4;
 export const TK_EOF = 9999;
 
-export type TokenType =
+export type SimpleTokenType =
 	| typeof TK_NONE
 	| typeof TK_WHITESPACE
+	| typeof TK_COMMENT
+	| typeof TK_IF
 	| typeof TK_EOF
 ;
 
-export interface Token {
-	type: TokenType;
-	offset: number;
-	length: number;
-}
+export type Token =
+	|	{
+			type: SimpleTokenType;
+			offset: number;
+			length: number;
+		}
+	|	{
+			type: typeof TK_ID;
+			offset: number;
+			length: number;
+			id: string;
+		}
+;
+
+export type TokenType = Token["type"];
 
 // Control characters
 const C_NUL = 0x00;
@@ -167,11 +185,16 @@ function isWhitespace(c: number): boolean {
 	return c == C_SPACE || c >= C_TAB && c <= C_CARRIAGE_RETURN;
 }
 
+function isIdentifier(c: number): boolean {
+	return (c >= C_UPPER_A && c <= C_UPPER_Z) || (c >= C_LOWER_A && c <= C_LOWER_Z) || c == C_UNDERSCORE;
+}
+
 export function next(source: string, index: number): Token {
 	let i = index;
 	let c = source.charCodeAt(i);
+	let splice_index: number;
 	while (true) {
-		switch ((c & ~0x7F) ? C_ERR : c | 0)
+		switch ((c & ~0x7F) ? C_ERR : c & 0x7F)
 		{
 		case C_NUL:
 			if (i === source.length) {
@@ -216,6 +239,8 @@ export function next(source: string, index: number): Token {
 		case C_GS:
 		case C_RS:
 		case C_US:
+			i++;
+			return { type: TK_NONE, offset: index, length: i - index };
 		case C_SPACE:
 			i++;
 			c = source.charCodeAt(i);
@@ -234,7 +259,25 @@ export function next(source: string, index: number): Token {
 		case C_COMMA:
 		case C_MINUS:
 		case C_PERIOD:
+			i++;
+			return { type: TK_NONE, offset: index, length: i - index };
 		case C_SLASH:
+			i++;
+			c = source.charCodeAt(i);
+			while (true) {
+				if (c == C_ASTERISK) {
+					i++;
+					c = source.charCodeAt(i);
+					return next_comment(source, index, i, c);
+				}
+				if ((splice_index = skip_splice(source, index, i, c)) !== i) {
+					i = splice_index;
+					c = source.charCodeAt(i);
+					continue;
+				}
+				break;
+			}
+			return { type: TK_NONE, offset: index, length: i - index };
 		case C_DIGIT_0:
 		case C_DIGIT_1:
 		case C_DIGIT_2:
@@ -252,6 +295,8 @@ export function next(source: string, index: number): Token {
 		case C_GREATER_THAN:
 		case C_QUESTION:
 		case C_AT:
+			i++;
+			return { type: TK_NONE, offset: index, length: i - index };
 		case C_UPPER_A:
 		case C_UPPER_B:
 		case C_UPPER_C:
@@ -278,11 +323,28 @@ export function next(source: string, index: number): Token {
 		case C_UPPER_X:
 		case C_UPPER_Y:
 		case C_UPPER_Z:
+			i++;
+			c = source.charCodeAt(i);
+			return next_identifier(source, index, i, c);
 		case C_LEFT_BRACKET:
+			i++;
+			return { type: TK_NONE, offset: index, length: i - index };
 		case C_BACKSLASH:
+			if ((splice_index = skip_splice(source, index, i, c)) !== i) {
+				i = splice_index;
+				c = source.charCodeAt(i);
+				continue;
+			}
+			i++;
+			return { type: TK_NONE, offset: index, length: i - index };
 		case C_RIGHT_BRACKET:
 		case C_CARET:
+			i++;
+			return { type: TK_NONE, offset: index, length: i - index };
 		case C_UNDERSCORE:
+			i++;
+			c = source.charCodeAt(i);
+			return next_identifier(source, index, i, c);
 		case C_BACKTICK:
 		case C_LOWER_A:
 		case C_LOWER_B:
@@ -310,6 +372,9 @@ export function next(source: string, index: number): Token {
 		case C_LOWER_X:
 		case C_LOWER_Y:
 		case C_LOWER_Z:
+			i++;
+			c = source.charCodeAt(i);
+			return next_identifier(source, index, i, c);
 		case C_LEFT_BRACE:
 		case C_PIPE:
 		case C_RIGHT_BRACE:
@@ -335,6 +400,62 @@ function next_whitespace(source: string, index: number, i: number, c: number): T
 			continue;
 		}
 		return { type: TK_WHITESPACE, offset: index, length: i - index };
+	}
+}
+
+function next_comment(source: string, index: number, i: number, c: number): Token {
+	let splice_index: number;
+	while (true) {
+		while (c !== C_ASTERISK) {
+			i++;
+			c = source.charCodeAt(i);
+		}
+		i++;
+		c = source.charCodeAt(i);
+		while (true) {
+			if (c === C_SLASH) {
+				i++;
+				return { type: TK_COMMENT, offset: index, length: i - index };
+			}
+			if ((splice_index = skip_splice(source, index, i, c)) !== i) {
+				i = splice_index;
+				c = source.charCodeAt(i);
+				continue;
+			}
+			break;
+		}
+		return { type: TK_COMMENT, offset: index, length: i - index };
+	}
+}
+
+function next_identifier(source: string, index: number, i: number, c: number): Token {
+	let splice_index: number;
+	let slices: [number, number][] | null = null;
+	let last_slice_start = i - 1;
+	while (true) {
+		while (isIdentifier(c)) {
+			i++;
+			c = source.charCodeAt(i);
+		}
+		if ((splice_index = skip_splice(source, index, i, c)) !== i) {
+			(slices ?? (slices = [])).push([last_slice_start, i]);
+			last_slice_start = i = splice_index;
+			c = source.charCodeAt(i);
+			continue;
+		}
+		if (slices) {
+			const id = slices.map(([start, end]) => source.slice(start, end)).join('') + source.slice(last_slice_start, i);
+			if (id === "if") {
+				return { type: TK_IF, offset: index, length: i - index };
+			}
+			return { type: TK_ID, offset: index, length: i - index, id };
+		}
+		if (i - index === 2) {
+			if (source.startsWith("if", index)) {
+				return { type: TK_IF, offset: index, length: i - index };
+			}
+		}
+		return { type: TK_ID, offset: index, length: i - index, id: source.slice(index, i) };
 	}
 }
 

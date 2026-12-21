@@ -3,13 +3,8 @@ import { tokenize } from '../dist/index.js';
 function testString(name, source) {
 	const start = performance.now();
 	let count = 0;
-	let last_index = -1;
 	for (const token of tokenize(source)) {
 		count++;
-		if (token.index <= last_index) {
-			throw new Error(`Token index out of order: ${token.index} <= ${last_index}`);
-		}
-		last_index = token.index;
 	}
 	const end = performance.now();
 	const elapsed = end - start;
@@ -29,5 +24,6 @@ function testString(name, source) {
 }
 
 testString("newlines", "\n".repeat(10_000_000));
+testString("comments", "/* * */\n".repeat(10_000_000));
 testString("identifiers", "abcdefg\n".repeat(10_000_000));
-testString("splices", " \\\n ??/\\\n".repeat(10_000_000));
+testString("splices", " a\\\nb ??/\\\n".repeat(10_000_000));
