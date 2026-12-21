@@ -1,0 +1,18 @@
+{
+  "name": "jscvm",
+  "version": "1.0.0",
+  "description": "An abstract ANSI C Virtual Machine implemented in TypeScript.",
+  "license": "UNLICENSED",
+  "author": "Kyle Sletten <kbsletten@gmail.com>",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "test:performance": "node test/tokenizer.js"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
