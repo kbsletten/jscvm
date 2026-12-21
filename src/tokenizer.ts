@@ -1,19 +1,108 @@
-export const TK_IGNORE = 0b01000000;
-export const TK_KEYWORD = 0b001000000;
+export const TK_IGNORE = 0b0100000000000000;
+export const TK_KEYWORD = 0b0010000000000000;
+export const TK_ID = 0b0001000000000000;
 
 export const TK_NONE = 0;
 export const TK_WHITESPACE = TK_IGNORE | 1;
 export const TK_COMMENT = TK_IGNORE | 2;
-export const TK_ID = 3;
-export const TK_IF = TK_KEYWORD | 4;
+export const TK_IDENTIFIER = TK_ID | 3;
+export const TK_DO = TK_KEYWORD | 4;
+export const TK_IF = TK_KEYWORD | 5;
+export const TK_FOR = TK_KEYWORD | 6;
+export const TK_INT = TK_KEYWORD | 7;
+export const TK_AUTO = TK_KEYWORD | 8;
+export const TK_CASE = TK_KEYWORD | 9;
+export const TK_CHAR = TK_KEYWORD | 10;
+export const TK_ELIF = TK_KEYWORD | TK_ID | 11;
+export const TK_ELSE = TK_KEYWORD | 12;
+export const TK_ENUM = TK_KEYWORD | 13;
+export const TK_GOTO = TK_KEYWORD | 14;
+export const TK_LINE = TK_KEYWORD | TK_ID | 15;
+export const TK_LONG = TK_KEYWORD | 16;
+export const TK_VOID = TK_KEYWORD | 17;
+export const TK_BREAK = TK_KEYWORD | 18;
+export const TK_CONST = TK_KEYWORD | 19;
+export const TK_ENDIF = TK_KEYWORD | TK_ID | 20;
+export const TK_ERROR = TK_KEYWORD | TK_ID | 21;
+export const TK_FLOAT = TK_KEYWORD | 22;
+export const TK_IFDEF = TK_KEYWORD | TK_ID | 23;
+export const TK_SHORT = TK_KEYWORD | 24;
+export const TK_UNDEF = TK_KEYWORD | TK_ID | 25;
+export const TK_UNION = TK_KEYWORD | 26;
+export const TK_WHILE = TK_KEYWORD | 27;
+export const TK_DEFINE = TK_KEYWORD | TK_ID | 28;
+export const TK_DOUBLE = TK_KEYWORD | 29;
+export const TK_EXTERN = TK_KEYWORD | 30;
+export const TK_IFNDEF = TK_KEYWORD | TK_ID | 31;
+export const TK_PRAGMA = TK_KEYWORD | TK_ID | 32;
+export const TK_RETURN = TK_KEYWORD | 33;
+export const TK_SIGNED = TK_KEYWORD | 34;
+export const TK_SIZEOF = TK_KEYWORD | 35;
+export const TK_STATIC = TK_KEYWORD | 36;
+export const TK_STRUCT = TK_KEYWORD | 37;
+export const TK_SWITCH = TK_KEYWORD | 38;
+export const TK_DEFAULT = TK_KEYWORD | 39;
+export const TK_DEFINED = TK_KEYWORD | TK_ID | 40;
+export const TK_INCLUDE = TK_KEYWORD | TK_ID | 41;
+export const TK_TYPEDEF = TK_KEYWORD | 42;
+export const TK_CONTINUE = TK_KEYWORD | 43;
+export const TK_REGISTER = TK_KEYWORD | 44;
+export const TK_UNSIGNED = TK_KEYWORD | 45;
+export const TK_VOLATILE = TK_KEYWORD | 46;
 export const TK_EOF = 9999;
 
 export type SimpleTokenType =
 	| typeof TK_NONE
 	| typeof TK_WHITESPACE
 	| typeof TK_COMMENT
+	| typeof TK_DO
 	| typeof TK_IF
+	| typeof TK_FOR
+	| typeof TK_INT
+	| typeof TK_AUTO
+	| typeof TK_CASE
+	| typeof TK_CHAR
+	| typeof TK_ELSE
+	| typeof TK_ENUM
+	| typeof TK_GOTO
+	| typeof TK_LONG
+	| typeof TK_VOID
+	| typeof TK_BREAK
+	| typeof TK_CONST
+	| typeof TK_FLOAT
+	| typeof TK_SHORT
+	| typeof TK_UNION
+	| typeof TK_WHILE
+	| typeof TK_DOUBLE
+	| typeof TK_EXTERN
+	| typeof TK_RETURN
+	| typeof TK_SIGNED
+	| typeof TK_SIZEOF
+	| typeof TK_STATIC
+	| typeof TK_STRUCT
+	| typeof TK_SWITCH
+	| typeof TK_DEFAULT
+	| typeof TK_TYPEDEF
+	| typeof TK_CONTINUE
+	| typeof TK_REGISTER
+	| typeof TK_UNSIGNED
+	| typeof TK_VOLATILE
 	| typeof TK_EOF
+;
+
+export type IdentifierTokenType =
+	| typeof TK_IDENTIFIER
+	| typeof TK_LINE
+	| typeof TK_ELIF
+	| typeof TK_ENDIF
+	| typeof TK_ERROR
+	| typeof TK_IFDEF
+	| typeof TK_UNDEF
+	| typeof TK_DEFINE
+	| typeof TK_IFNDEF
+	| typeof TK_PRAGMA
+	| typeof TK_DEFINED
+	| typeof TK_INCLUDE
 ;
 
 export type Token =
@@ -23,7 +112,7 @@ export type Token =
 			length: number;
 		}
 	|	{
-			type: typeof TK_ID;
+			type: IdentifierTokenType;
 			offset: number;
 			length: number;
 			id: string;
@@ -445,17 +534,127 @@ function next_identifier(source: string, index: number, i: number, c: number): T
 		}
 		if (slices) {
 			const id = slices.map(([start, end]) => source.slice(start, end)).join('') + source.slice(last_slice_start, i);
-			if (id === "if") {
-				return { type: TK_IF, offset: index, length: i - index };
+			switch (id.length) {
+			case 2:
+				if (id === "do") return { type: TK_DO, offset: index, length: i - index };
+				if (id === "if") return { type: TK_IF, offset: index, length: i - index };
+				break;
+			case 3:
+				if (id === "for") return { type: TK_FOR, offset: index, length: i - index };
+				if (id === "int") return { type: TK_INT, offset: index, length: i - index };
+				break;
+			case 4:
+				if (id === "auto") return { type: TK_AUTO, offset: index, length: i - index };
+				if (id === "case") return { type: TK_CASE, offset: index, length: i - index };
+				if (id === "char") return { type: TK_CHAR, offset: index, length: i - index };
+				if (id === "elif") return { type: TK_ELIF, offset: index, length: i - index, id: "elif" };
+				if (id === "else") return { type: TK_ELSE, offset: index, length: i - index };
+				if (id === "enum") return { type: TK_ENUM, offset: index, length: i - index };
+				if (id === "goto") return { type: TK_GOTO, offset: index, length: i - index };
+				if (id === "line") return { type: TK_LINE, offset: index, length: i - index, id: "line" };
+				if (id === "long") return { type: TK_LONG, offset: index, length: i - index };
+				if (id === "void") return { type: TK_VOID, offset: index, length: i - index };
+				break;
+			case 5:
+				if (id === "break") return { type: TK_BREAK, offset: index, length: i - index };
+				if (id === "const") return { type: TK_CONST, offset: index, length: i - index };
+				if (id === "endif") return { type: TK_ENDIF, offset: index, length: i - index, id: "endif" };
+				if (id === "error") return { type: TK_ERROR, offset: index, length: i - index, id: "error" };
+				if (id === "float") return { type: TK_FLOAT, offset: index, length: i - index };
+				if (id === "ifdef") return { type: TK_IFDEF, offset: index, length: i - index, id: "ifdef" };
+				if (id === "short") return { type: TK_SHORT, offset: index, length: i - index };
+				if (id === "undef") return { type: TK_UNDEF, offset: index, length: i - index, id: "undef" };
+				if (id === "union") return { type: TK_UNION, offset: index, length: i - index };
+				if (id === "while") return { type: TK_WHILE, offset: index, length: i - index };
+				break;
+			case 6:
+				if (id === "define") return { type: TK_DEFINE, offset: index, length: i - index, id: "define" };
+				if (id === "double") return { type: TK_DOUBLE, offset: index, length: i - index };
+				if (id === "extern") return { type: TK_EXTERN, offset: index, length: i - index };
+				if (id === "ifndef") return { type: TK_IFNDEF, offset: index, length: i - index, id: "ifndef" };
+				if (id === "pragma") return { type: TK_PRAGMA, offset: index, length: i - index, id: "pragma" };
+				if (id === "return") return { type: TK_RETURN, offset: index, length: i - index };
+				if (id === "signed") return { type: TK_SIGNED, offset: index, length: i - index };
+				if (id === "sizeof") return { type: TK_SIZEOF, offset: index, length: i - index };
+				if (id === "static") return { type: TK_STATIC, offset: index, length: i - index };
+				if (id === "struct") return { type: TK_STRUCT, offset: index, length: i - index };
+				if (id === "switch") return { type: TK_SWITCH, offset: index, length: i - index };
+				break;
+			case 7:
+				if (id === "default") return { type: TK_DEFAULT, offset: index, length: i - index };
+				if (id === "defined") return { type: TK_DEFINED, offset: index, length: i - index, id: "defined" };
+				if (id === "include") return { type: TK_INCLUDE, offset: index, length: i - index, id: "include" };
+				if (id === "typedef") return { type: TK_TYPEDEF, offset: index, length: i - index };
+				break;
+			case 8:
+				if (id === "continue") return { type: TK_CONTINUE, offset: index, length: i - index };
+				if (id === "register") return { type: TK_REGISTER, offset: index, length: i - index };
+				if (id === "unsigned") return { type: TK_UNSIGNED, offset: index, length: i - index };
+				if (id === "volatile") return { type: TK_VOLATILE, offset: index, length: i - index };
+				break;
 			}
-			return { type: TK_ID, offset: index, length: i - index, id };
+			return { type: TK_IDENTIFIER, offset: index, length: i - index, id };
 		}
-		if (i - index === 2) {
-			if (source.startsWith("if", index)) {
-				return { type: TK_IF, offset: index, length: i - index };
-			}
+		switch (i - index) {
+		case 2:
+			if (source.startsWith("do", index)) return { type: TK_DO, offset: index, length: i - index };
+			if (source.startsWith("if", index)) return { type: TK_IF, offset: index, length: i - index };
+			break;
+		case 3:
+			if (source.startsWith("for", index)) return { type: TK_FOR, offset: index, length: i - index };
+			if (source.startsWith("int", index)) return { type: TK_INT, offset: index, length: i - index };
+			break;
+		case 4:
+			if (source.startsWith("auto", index)) return { type: TK_AUTO, offset: index, length: i - index };
+			if (source.startsWith("case", index)) return { type: TK_CASE, offset: index, length: i - index };
+			if (source.startsWith("char", index)) return { type: TK_CHAR, offset: index, length: i - index };
+			if (source.startsWith("elif", index)) return { type: TK_ELIF, offset: index, length: i - index, id: "elif" };
+			if (source.startsWith("else", index)) return { type: TK_ELSE, offset: index, length: i - index };
+			if (source.startsWith("enum", index)) return { type: TK_ENUM, offset: index, length: i - index };
+			if (source.startsWith("goto", index)) return { type: TK_GOTO, offset: index, length: i - index };
+			if (source.startsWith("line", index)) return { type: TK_LINE, offset: index, length: i - index, id: "line" };
+			if (source.startsWith("long", index)) return { type: TK_LONG, offset: index, length: i - index };
+			if (source.startsWith("void", index)) return { type: TK_VOID, offset: index, length: i - index };
+			break;
+		case 5:
+			if (source.startsWith("break", index)) return { type: TK_BREAK, offset: index, length: i - index };
+			if (source.startsWith("const", index)) return { type: TK_CONST, offset: index, length: i - index };
+			if (source.startsWith("endif", index)) return { type: TK_ENDIF, offset: index, length: i - index, id: "endif" };
+			if (source.startsWith("error", index)) return { type: TK_ERROR, offset: index, length: i - index, id: "error" };
+			if (source.startsWith("float", index)) return { type: TK_FLOAT, offset: index, length: i - index };
+			if (source.startsWith("ifdef", index)) return { type: TK_IFDEF, offset: index, length: i - index, id: "ifdef" };
+			if (source.startsWith("short", index)) return { type: TK_SHORT, offset: index, length: i - index };
+			if (source.startsWith("undef", index)) return { type: TK_UNDEF, offset: index, length: i - index, id: "undef" };
+			if (source.startsWith("union", index)) return { type: TK_UNION, offset: index, length: i - index };
+			if (source.startsWith("while", index)) return { type: TK_WHILE, offset: index, length: i - index };
+			break;
+		case 6:
+			if (source.startsWith("define", index)) return { type: TK_DEFINE, offset: index, length: i - index, id: "define" };
+			if (source.startsWith("double", index)) return { type: TK_DOUBLE, offset: index, length: i - index };
+			if (source.startsWith("extern", index)) return { type: TK_EXTERN, offset: index, length: i - index };
+			if (source.startsWith("ifndef", index)) return { type: TK_IFNDEF, offset: index, length: i - index, id: "ifndef" };
+			if (source.startsWith("pragma", index)) return { type: TK_PRAGMA, offset: index, length: i - index, id: "pragma" };
+			if (source.startsWith("return", index)) return { type: TK_RETURN, offset: index, length: i - index };
+			if (source.startsWith("signed", index)) return { type: TK_SIGNED, offset: index, length: i - index };
+			if (source.startsWith("sizeof", index)) return { type: TK_SIZEOF, offset: index, length: i - index };
+			if (source.startsWith("static", index)) return { type: TK_STATIC, offset: index, length: i - index };
+			if (source.startsWith("struct", index)) return { type: TK_STRUCT, offset: index, length: i - index };
+			if (source.startsWith("switch", index)) return { type: TK_SWITCH, offset: index, length: i - index };
+			break;
+		case 7:
+			if (source.startsWith("default", index)) return { type: TK_DEFAULT, offset: index, length: i - index };
+			if (source.startsWith("defined", index)) return { type: TK_DEFINED, offset: index, length: i - index, id: "defined" };
+			if (source.startsWith("include", index)) return { type: TK_INCLUDE, offset: index, length: i - index, id: "include" };
+			if (source.startsWith("typedef", index)) return { type: TK_TYPEDEF, offset: index, length: i - index };
+			break;
+		case 8:
+			if (source.startsWith("continue", index)) return { type: TK_CONTINUE, offset: index, length: i - index };
+			if (source.startsWith("register", index)) return { type: TK_REGISTER, offset: index, length: i - index };
+			if (source.startsWith("unsigned", index)) return { type: TK_UNSIGNED, offset: index, length: i - index };
+			if (source.startsWith("volatile", index)) return { type: TK_VOLATILE, offset: index, length: i - index };
+			break;
 		}
-		return { type: TK_ID, offset: index, length: i - index, id: source.slice(index, i) };
+		return { type: TK_IDENTIFIER, offset: index, length: i - index, id: source.slice(index, i) };
 	}
 }
 
