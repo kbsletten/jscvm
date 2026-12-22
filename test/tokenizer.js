@@ -17,7 +17,13 @@ function formatRate(rate) {
 
 function testString(name, source) {
 	let rates = [];
-	for (let i = 0; i < 10; i++) {
+	for (let i = 0; i < 3; i++) {
+		let count = 0;
+		for (const token of tokenize(source)) {
+			count++;
+		}
+	}
+	for (let i = 0; i < 7; i++) {
 		const start = performance.now();
 		let count = 0;
 		for (const token of tokenize(source)) {
@@ -31,7 +37,7 @@ function testString(name, source) {
 
 	const min = Math.min(...rates);
 	const max = Math.max(...rates);
-	const med = rates.sort((a, b) => a - b)[Math.floor(rates.length / 2)];
+	const med = rates.sort((a, b) => a - b)[3];
 
 	console.log(`[${name}] min: ${formatRate(min)} max: ${formatRate(max)} med: ${formatRate(med)}`);
 }
