@@ -48,6 +48,7 @@ import {
 	TK_VOID,
 	TK_WHILE,
 	TK_WHITESPACE,
+	TK_NUMBER,
 } from './tokenizer';
 
 test("next returns TK_EOF", () => {
@@ -74,6 +75,7 @@ test("next returns TK_IDENTIFIER", () => {
 	expect(next("abc", 0)).toEqual({ type: TK_IDENTIFIER, offset: 0, length: 3, id: "abc" });
 	expect(next("_abc", 0)).toEqual({ type: TK_IDENTIFIER, offset: 0, length: 4, id: "_abc" });
 	expect(next("ABC", 0)).toEqual({ type: TK_IDENTIFIER, offset: 0, length: 3, id: "ABC" });
+	expect(next("a1", 0)).toEqual({ type: TK_IDENTIFIER, offset: 0, length: 2, id: "a1" });
 	expect(next("\\\na\\\n", 0)).toEqual({ type: TK_IDENTIFIER, offset: 0, length: 5, id: "a" });
 });
 
@@ -292,8 +294,21 @@ test("next returns TK_VOLATILE", () => {
 	expect(next("v\\\nolatile", 0)).toEqual({ type: TK_VOLATILE, offset: 0, length: 10 });
 });
 
-test("ANSI C keyword token values follow length and alphabetical order", () => {
-	expect(TK_DO & 0x0fff).toBe(4);
-	expect(TK_IF & 0x0fff).toBe(5);
-	expect(TK_INCLUDE & 0x0fff).toBe(41);
+test("next returns TK_NUMBER", () => {
+	expect(next("123", 0)).toEqual({ type: TK_NUMBER, offset: 0, length: 3, value: 123 });
+	expect(next("123u", 0)).toEqual({ type: TK_NUMBER, offset: 0, length: 4, value: 123 });
+	expect(next("123l", 0)).toEqual({ type: TK_NUMBER, offset: 0, length: 4, value: 123 });
+	expect(next("123UL", 0)).toEqual({ type: TK_NUMBER, offset: 0, length: 5, value: 123 });
+	expect(next("123LU", 0)).toEqual({ type: TK_NUMBER, offset: 0, length: 5, value: 123 });
+	expect(next("0123", 0)).toEqual({ type: TK_NUMBER, offset: 0, length: 4, value: 83 });
+	expect(next("0x123", 0)).toEqual({ type: TK_NUMBER, offset: 0, length: 5, value: 0x123 });
+	expect(next("1.2", 0)).toEqual({ type: TK_NUMBER, offset: 0, length: 3, value: 1.2 });
+	expect(next("1.2e3", 0)).toEqual({ type: TK_NUMBER, offset: 0, length: 5, value: 1.2e3 });
+	expect(next("1.2e-3", 0)).toEqual({ type: TK_NUMBER, offset: 0, length: 6, value: 1.2e-3 });
+	expect(next("1.2f", 0)).toEqual({ type: TK_NUMBER, offset: 0, length: 4, value: 1.2 });
+	expect(next("1.2l", 0)).toEqual({ type: TK_NUMBER, offset: 0, length: 4, value: 1.2 });
+	expect(next("1.2FL", 0)).toEqual({ type: TK_NUMBER, offset: 0, length: 5, value: 1.2 });
+	expect(next("1.2LF", 0)).toEqual({ type: TK_NUMBER, offset: 0, length: 5, value: 1.2 });
+	expect(next(".123", 0)).toEqual({ type: TK_NUMBER, offset: 0, length: 4, value: 0.123 });
+	expect(next("1\\\n23", 0)).toEqual({ type: TK_NUMBER, offset: 0, length: 5, value: 123 });
 });

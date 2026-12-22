@@ -47,6 +47,7 @@ testString("comments", "/* * */\n".repeat(10_000_000));
 testString("identifiers", "a ab abc abcd abcde abcdef abcdefg abcdefgh abcdefghi\n".repeat(1_000_000));
 testString("keywords", "if define do for int auto case char else enum goto line long void break const elif".repeat(1_000_000));
 testString("splices", " a\\\nb ??/\\\n".repeat(10_000_000));
+testString("numbers", "123 0123 0x123 1.23 .123".repeat(10_000_000));
 testString("function", `int hash(const char *str, int start, int end) {
 	int h = 0x811c9dc5;
 	int i;
