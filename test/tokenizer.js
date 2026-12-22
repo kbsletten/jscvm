@@ -1,14 +1,6 @@
 import { tokenize } from '../dist/index.js';
 
-function testString(name, source) {
-	const start = performance.now();
-	let count = 0;
-	for (const token of tokenize(source)) {
-		count++;
-	}
-	const end = performance.now();
-	const elapsed = end - start;
-	let rate = Math.floor(source.length / elapsed * 1000);
+function formatRate(rate) {
 	let unit = "B";
 	if (rate > 1_000_000_000) {
 		rate = Math.floor(rate / 1_000_000_000);
@@ -20,12 +12,33 @@ function testString(name, source) {
 		rate = Math.floor(rate / 1_000);
 		unit = "KB";
 	}
-	console.log(`[${name}] ${count} ${rate}${unit}/s`);
+	return `${rate}${unit}/s`;
+}
+
+function testString(name, source) {
+	let rates = [];
+	for (let i = 0; i < 10; i++) {
+		const start = performance.now();
+		let count = 0;
+		for (const token of tokenize(source)) {
+			count++;
+		}
+		const end = performance.now();
+		const elapsed = end - start;
+
+		rates.push(source.length / elapsed * 1000);
+	}
+
+	const min = Math.min(...rates);
+	const max = Math.max(...rates);
+	const med = rates.sort((a, b) => a - b)[Math.floor(rates.length / 2)];
+
+	console.log(`[${name}] min: ${formatRate(min)} max: ${formatRate(max)} med: ${formatRate(med)}`);
 }
 
 testString("newlines", "\n".repeat(10_000_000));
 testString("comments", "/* * */\n".repeat(10_000_000));
-testString("identifiers", "abcdefg\n".repeat(10_000_000));
+testString("identifiers", "a ab abc abcd abcde abcdef abcdefg abcdefgh abcdefghi\n".repeat(1_000_000));
 testString("keywords", "if define do for int auto case char else enum goto line long void break const elif".repeat(1_000_000));
 testString("splices", " a\\\nb ??/\\\n".repeat(10_000_000));
 testString("function", `int hash(const char *str, int start, int end) {
