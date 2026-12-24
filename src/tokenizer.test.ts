@@ -48,9 +48,50 @@ import {
 	TK_VOID,
 	TK_WHILE,
 	TK_WHITESPACE,
-	TK_NUMBER,
 	TK_INTEGER,
 	TK_FLOATING_POINT,
+	TK_STRINGIZE,
+	TK_CONCAT,
+	TK_LOGICAL_NOT,
+	TK_NOT_EQUAL,
+	TK_MODULO_ASSIGN,
+	TK_MODULO,
+	TK_AMPERSAND,
+	TK_BITWISE_AND_ASSIGN,
+	TK_LOGICAL_AND,
+	TK_RIGHT_PAREN,
+	TK_LEFT_PAREN,
+	TK_MULTIPLY_ASSIGN,
+	TK_ASTERISK,
+	TK_INCREMENT,
+	TK_PLUS_ASSIGN,
+	TK_PLUS,
+	TK_COMMA,
+	TK_DECREMENT,
+	TK_MINUS_ASSIGN,
+	TK_MINUS,
+	TK_SEMICOLON,
+	TK_COLON,
+	TK_LESS_THAN,
+	TK_LESS_THAN_OR_EQUAL,
+	TK_LEFT_SHIFT_ASSIGN,
+	TK_LEFT_SHIFT,
+	TK_EQUALS,
+	TK_ASSIGN,
+	TK_GREATER_THAN,
+	TK_GREATER_THAN_OR_EQUAL,
+	TK_RIGHT_SHIFT_ASSIGN,
+	TK_RIGHT_SHIFT,
+	TK_RIGHT_BRACKET,
+	TK_LEFT_BRACKET,
+	TK_XOR_ASSIGN,
+	TK_XOR,
+	TK_RIGHT_BRACE,
+	TK_LEFT_BRACE,
+	TK_LOGICAL_OR,
+	TK_BITWISE_OR,
+	TK_BITWISE_OR_ASSIGN,
+	TK_BITWISE_NOT,
 } from './tokenizer';
 
 test("next returns TK_EOF", () => {
@@ -329,4 +370,223 @@ test("next returns TK_NUMBER", () => {
 	expect(next("1\\\n2\\\nL\\\nU", 0)).toEqual({ type: TK_INTEGER, offset: 0, length: 10, value: 12, unsigned: true, long: true });
 	expect(next("1\\\n.\\\n2\\\ne\\\n+\\\n3\\\nf", 0)).toEqual({ type: TK_FLOATING_POINT, offset: 0, length: 19, value: 1.2e+3, float: true, long: false });
 	expect(next("1\\\n.\\\n2\\\ne\\\n-\\\n3\\\nl", 0)).toEqual({ type: TK_FLOATING_POINT, offset: 0, length: 19, value: 1.2e-3, float: false, long: true });
+});
+
+test("next returns TK_STRINGIZE", () => {
+	expect(next("#", 0)).toEqual({ type: TK_STRINGIZE, offset: 0, length: 1 });
+	expect(next("??=", 0)).toEqual({ type: TK_STRINGIZE, offset: 0, length: 3 });
+});
+
+test("next returns TK_CONCAT", () => {
+	expect(next("##", 0)).toEqual({ type: TK_CONCAT, offset: 0, length: 2 });
+	expect(next("??=#", 0)).toEqual({ type: TK_CONCAT, offset: 0, length: 4 });
+	expect(next("#??=", 0)).toEqual({ type: TK_CONCAT, offset: 0, length: 4 });
+	expect(next("??=??=", 0)).toEqual({ type: TK_CONCAT, offset: 0, length: 6 });
+	expect(next("#\\\n#", 0)).toEqual({ type: TK_CONCAT, offset: 0, length: 4 });
+	expect(next("??=??/\n??=", 0)).toEqual({ type: TK_CONCAT, offset: 0, length: 10 });
+});
+
+test("next returns TK_LOGICAL_NOT", () => {
+	expect(next("!", 0)).toEqual({ type: TK_LOGICAL_NOT, offset: 0, length: 1 });
+});
+
+test("next returns TK_NOT_EQUAL", () => {
+	expect(next("!=", 0)).toEqual({ type: TK_NOT_EQUAL, offset: 0, length: 2 });
+	expect(next("!\\\n=", 0)).toEqual({ type: TK_NOT_EQUAL, offset: 0, length: 4 });
+});
+
+test("next returns TK_MODULO", () => {
+	expect(next("%", 0)).toEqual({ type: TK_MODULO, offset: 0, length: 1 });
+});
+
+test("next returns TK_MODULO_ASSIGN", () => {
+	expect(next("%=", 0)).toEqual({ type: TK_MODULO_ASSIGN, offset: 0, length: 2 });
+	expect(next("%\\\n=", 0)).toEqual({ type: TK_MODULO_ASSIGN, offset: 0, length: 4 });
+});
+
+test("next returns TK_AMPERSAND", () => {
+	expect(next("&", 0)).toEqual({ type: TK_AMPERSAND, offset: 0, length: 1 });
+});
+
+test("next returns TK_BITWISE_AND_ASSIGN", () => {
+	expect(next("&=", 0)).toEqual({ type: TK_BITWISE_AND_ASSIGN, offset: 0, length: 2 });
+	expect(next("&\\\n=", 0)).toEqual({ type: TK_BITWISE_AND_ASSIGN, offset: 0, length: 4 });
+});
+
+test("next returns TK_LOGICAL_AND", () => {
+	expect(next("&&", 0)).toEqual({ type: TK_LOGICAL_AND, offset: 0, length: 2 });
+	expect(next("&\\\n&", 0)).toEqual({ type: TK_LOGICAL_AND, offset: 0, length: 4 });
+});
+
+test("next returns TK_LEFT_PAREN", () => {
+	expect(next("(", 0)).toEqual({ type: TK_LEFT_PAREN, offset: 0, length: 1 });
+});
+
+test("next returns TK_RIGHT_PAREN", () => {
+	expect(next(")", 0)).toEqual({ type: TK_RIGHT_PAREN, offset: 0, length: 1 });
+});
+
+test("next returns TK_ASTERISK", () => {
+	expect(next("*", 0)).toEqual({ type: TK_ASTERISK, offset: 0, length: 1 });
+});
+
+test("next returns TK_MULTIPLY_ASSIGN", () => {
+	expect(next("*=", 0)).toEqual({ type: TK_MULTIPLY_ASSIGN, offset: 0, length: 2 });
+	expect(next("*\\\n=", 0)).toEqual({ type: TK_MULTIPLY_ASSIGN, offset: 0, length: 4 });
+});
+
+test("next returns TK_PLUS", () => {
+	expect(next("+", 0)).toEqual({ type: TK_PLUS, offset: 0, length: 1 });
+});
+
+test("next returns TK_PLUS_ASSIGN", () => {
+	expect(next("+=", 0)).toEqual({ type: TK_PLUS_ASSIGN, offset: 0, length: 2 });
+	expect(next("+\\\n=", 0)).toEqual({ type: TK_PLUS_ASSIGN, offset: 0, length: 4 });
+});
+
+test("next returns TK_INCREMENT", () => {
+	expect(next("++", 0)).toEqual({ type: TK_INCREMENT, offset: 0, length: 2 });
+	expect(next("+\\\n+", 0)).toEqual({ type: TK_INCREMENT, offset: 0, length: 4 });
+});
+
+test("next returns TK_COMMA", () => {
+	expect(next(",", 0)).toEqual({ type: TK_COMMA, offset: 0, length: 1 });
+});
+
+test("next returns TK_MINUS", () => {
+	expect(next("-", 0)).toEqual({ type: TK_MINUS, offset: 0, length: 1 });
+});
+
+test("next returns TK_MINUS_ASSIGN", () => {
+	expect(next("-=", 0)).toEqual({ type: TK_MINUS_ASSIGN, offset: 0, length: 2 });
+	expect(next("-\\\n=", 0)).toEqual({ type: TK_MINUS_ASSIGN, offset: 0, length: 4 });
+});
+
+test("next returns TK_DECREMENT", () => {
+	expect(next("--", 0)).toEqual({ type: TK_DECREMENT, offset: 0, length: 2 });
+	expect(next("-\\\n-", 0)).toEqual({ type: TK_DECREMENT, offset: 0, length: 4 });
+});
+
+test("next returns TK_COLON", () => {
+	expect(next(":", 0)).toEqual({ type: TK_COLON, offset: 0, length: 1 });
+});
+
+test("next returns TK_SEMICOLON", () => {
+	expect(next(";", 0)).toEqual({ type: TK_SEMICOLON, offset: 0, length: 1 });
+});
+
+test("next returns TK_LESS_THAN", () => {
+	expect(next("<", 0)).toEqual({ type: TK_LESS_THAN, offset: 0, length: 1 });
+});
+
+test("next returns TK_LESS_THAN_OR_EQUAL", () => {
+	expect(next("<=", 0)).toEqual({ type: TK_LESS_THAN_OR_EQUAL, offset: 0, length: 2 });
+	expect(next("<\\\n=", 0)).toEqual({ type: TK_LESS_THAN_OR_EQUAL, offset: 0, length: 4 });
+});
+
+test("next returns TK_LEFT_SHIFT", () => {
+	expect(next("<<", 0)).toEqual({ type: TK_LEFT_SHIFT, offset: 0, length: 2 });
+	expect(next("<\\\n<", 0)).toEqual({ type: TK_LEFT_SHIFT, offset: 0, length: 4 });
+});
+
+test("next returns TK_LEFT_SHIFT_ASSIGN", () => {
+	expect(next("<<=", 0)).toEqual({ type: TK_LEFT_SHIFT_ASSIGN, offset: 0, length: 3 });
+	expect(next("<\\\n<\\\n=", 0)).toEqual({ type: TK_LEFT_SHIFT_ASSIGN, offset: 0, length: 7 });
+});
+
+test("next returns TK_ASSIGN", () => {
+	expect(next("=", 0)).toEqual({ type: TK_ASSIGN, offset: 0, length: 1 });
+});
+
+test("next returns TK_EQUALS", () => {
+	expect(next("==", 0)).toEqual({ type: TK_EQUALS, offset: 0, length: 2 });
+	expect(next("=\\\n=", 0)).toEqual({ type: TK_EQUALS, offset: 0, length: 4 });
+});
+
+test("next returns TK_GREATER_THAN", () => {
+	expect(next(">", 0)).toEqual({ type: TK_GREATER_THAN, offset: 0, length: 1 });
+});
+
+test("next returns TK_GREATER_THAN_OR_EQUAL", () => {
+	expect(next(">=", 0)).toEqual({ type: TK_GREATER_THAN_OR_EQUAL, offset: 0, length: 2 });
+	expect(next(">\\\n=", 0)).toEqual({ type: TK_GREATER_THAN_OR_EQUAL, offset: 0, length: 4 });
+});
+
+test("next returns TK_RIGHT_SHIFT", () => {
+	expect(next(">>", 0)).toEqual({ type: TK_RIGHT_SHIFT, offset: 0, length: 2 });
+	expect(next(">\\\n>", 0)).toEqual({ type: TK_RIGHT_SHIFT, offset: 0, length: 4 });
+});
+
+test("next returns TK_RIGHT_SHIFT_ASSIGN", () => {
+	expect(next(">>=", 0)).toEqual({ type: TK_RIGHT_SHIFT_ASSIGN, offset: 0, length: 3 });
+	expect(next(">\\\n>\\\n=", 0)).toEqual({ type: TK_RIGHT_SHIFT_ASSIGN, offset: 0, length: 7 });
+});
+
+test("next returns TK_LEFT_BRACKET", () => {
+	expect(next("[", 0)).toEqual({ type: TK_LEFT_BRACKET, offset: 0, length: 1 });
+	expect(next("??(", 0)).toEqual({ type: TK_LEFT_BRACKET, offset: 0, length: 3 });
+});
+
+test("next returns TK_RIGHT_BRACKET", () => {
+	expect(next("]", 0)).toEqual({ type: TK_RIGHT_BRACKET, offset: 0, length: 1 });
+	expect(next("??)", 0)).toEqual({ type: TK_RIGHT_BRACKET, offset: 0, length: 3 });
+});
+
+test("next returns TK_XOR", () => {
+	expect(next("^", 0)).toEqual({ type: TK_XOR, offset: 0, length: 1 });
+	expect(next("??'", 0)).toEqual({ type: TK_XOR, offset: 0, length: 3 });
+});
+
+test("next returns TK_XOR_ASSIGN", () => {
+	expect(next("^=", 0)).toEqual({ type: TK_XOR_ASSIGN, offset: 0, length: 2 });
+	expect(next("^\\\n=", 0)).toEqual({ type: TK_XOR_ASSIGN, offset: 0, length: 4 });
+	expect(next("??'=", 0)).toEqual({ type: TK_XOR_ASSIGN, offset: 0, length: 4 });
+});
+
+test("next returns TK_LEFT_BRACE", () => {
+	expect(next("{", 0)).toEqual({ type: TK_LEFT_BRACE, offset: 0, length: 1 });
+	expect(next("??<", 0)).toEqual({ type: TK_LEFT_BRACE, offset: 0, length: 3 });
+});
+
+test("next returns TK_RIGHT_BRACE", () => {
+	expect(next("}", 0)).toEqual({ type: TK_RIGHT_BRACE, offset: 0, length: 1 });
+	expect(next("??>", 0)).toEqual({ type: TK_RIGHT_BRACE, offset: 0, length: 3 });
+});
+
+test("next returns TK_BITWISE_OR", () => {
+	expect(next("|", 0)).toEqual({ type: TK_BITWISE_OR, offset: 0, length: 1 });
+});
+
+test("next returns TK_BITWISE_OR_ASSIGN", () => {
+	expect(next("|=", 0)).toEqual({ type: TK_BITWISE_OR_ASSIGN, offset: 0, length: 2 });
+	expect(next("|\\\n=", 0)).toEqual({ type: TK_BITWISE_OR_ASSIGN, offset: 0, length: 4 });
+});
+
+test("next returns TK_LOGICAL_OR", () => {
+	expect(next("||", 0)).toEqual({ type: TK_LOGICAL_OR, offset: 0, length: 2 });
+	expect(next("|\\\n|", 0)).toEqual({ type: TK_LOGICAL_OR, offset: 0, length: 4 });
+});
+
+test("next returns TK_BITWISE_OR", () => {
+	expect(next("|", 0)).toEqual({ type: TK_BITWISE_OR, offset: 0, length: 1 });
+	expect(next("??!", 0)).toEqual({ type: TK_BITWISE_OR, offset: 0, length: 3 });
+});
+
+test("next returns TK_LOGICAL_OR", () => {
+	expect(next("||", 0)).toEqual({ type: TK_LOGICAL_OR, offset: 0, length: 2 });
+	expect(next("|\\\n|", 0)).toEqual({ type: TK_LOGICAL_OR, offset: 0, length: 4 });
+	expect(next("??!??!", 0)).toEqual({ type: TK_LOGICAL_OR, offset: 0, length: 6 });
+	expect(next("??!|", 0)).toEqual({ type: TK_LOGICAL_OR, offset: 0, length: 4 });
+	expect(next("|??!", 0)).toEqual({ type: TK_LOGICAL_OR, offset: 0, length: 4 });
+});
+
+test("next returns TK_BITWISE_OR_ASSIGN", () => {
+	expect(next("|=", 0)).toEqual({ type: TK_BITWISE_OR_ASSIGN, offset: 0, length: 2 });
+	expect(next("|\\\n=", 0)).toEqual({ type: TK_BITWISE_OR_ASSIGN, offset: 0, length: 4 });
+	expect(next("??!=", 0)).toEqual({ type: TK_BITWISE_OR_ASSIGN, offset: 0, length: 4 });
+});
+
+test("next returns TK_BITWISE_NOT", () => {
+	expect(next("~", 0)).toEqual({ type: TK_BITWISE_NOT, offset: 0, length: 1 });
+	expect(next("??-", 0)).toEqual({ type: TK_BITWISE_NOT, offset: 0, length: 3 });
 });
