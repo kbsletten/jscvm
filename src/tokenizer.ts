@@ -90,6 +90,8 @@ export const TK_BITWISE_OR = 88;
 export const TK_BITWISE_OR_ASSIGN = 89;
 export const TK_LOGICAL_OR = 90;
 export const TK_BITWISE_NOT = 91;
+export const TK_CHARACTER = 92;
+export const TK_STRING = 93;
 
 export const TK_EOF = 9999;
 
@@ -207,16 +209,31 @@ export type Token =
 			offset: number;
 			length: number;
 			value: number | bigint;
-			unsigned: boolean;
 			long: boolean;
+			unsigned: boolean;
 		}
 	|	{
-			type: typeof TK_INTEGER | typeof TK_FLOATING_POINT;
+			type: typeof TK_FLOATING_POINT;
 			offset: number;
 			length: number;
 			value: number;
-			float: boolean;
 			long: boolean;
+			float: boolean;
+		}
+	|	{
+			type: typeof TK_CHARACTER;
+			offset: number;
+			length: number;
+			character: number;
+			characters: number[] | null;
+			wide: boolean;
+		}
+	|	{
+			type: typeof TK_STRING;
+			offset: number;
+			length: number;
+			value: string;
+			wide: boolean;
 		}
 ;
 
@@ -383,8 +400,19 @@ function isDecimal(c: number): boolean {
 	return c >= C_DIGIT_0 && c <= C_DIGIT_9;
 }
 
+function isHexadecimalPrefix(c: number): boolean {
+	return c == C_LOWER_X || c == C_UPPER_X;
+}
+
 function isHexadecimal(c: number): boolean {
 	return (c >= C_DIGIT_0 && c <= C_DIGIT_9) || (c >= C_LOWER_A && c <= C_LOWER_F) || (c >= C_UPPER_A && c <= C_UPPER_F);
+}
+
+function hexValue(c: number): number {
+	if (c >= C_DIGIT_0 && c <= C_DIGIT_9) return c - C_DIGIT_0;
+	if (c >= C_LOWER_A && c <= C_LOWER_F) return c - C_LOWER_A + 10;
+	if (c >= C_UPPER_A && c <= C_UPPER_F) return c - C_UPPER_A + 10;
+	return 0;
 }
 
 function isOctal(c: number): boolean {
@@ -399,12 +427,24 @@ function isLongSuffix(c: number): boolean {
 	return c == C_LOWER_L || c == C_UPPER_L;
 }
 
-function isExponent(c: number): boolean {
+function isExponentPrefix(c: number): boolean {
 	return c == C_LOWER_E || c == C_UPPER_E;
 }
 
 function isFloatSuffix(c: number): boolean {
 	return c == C_LOWER_F || c == C_UPPER_F;
+}
+
+function isHighSurrogate(c: number): boolean {
+	return c >= 0xD800 && c <= 0xDBFF;
+}
+
+function isLowSurrogate(c: number): boolean {
+	return c >= 0xDC00 && c <= 0xDFFF;
+}
+
+function combineSurrogates(high: number, low: number): number {
+	return ((high - 0xD800) << 10) + (low - 0xDC00) + 0x10000;
 }
 
 export function next(source: string, index: number): Token {
@@ -527,6 +567,9 @@ export function next(source: string, index: number): Token {
 			}
 			return { type: TK_AMPERSAND, offset: index, length: i - index };
 		case C_SINGLE_QUOTE:
+			i++;
+			c = source.charCodeAt(i);
+			return next_character(source, index, i, c, false);
 		case C_LEFT_PAREN:
 			i++;
 			return { type: TK_LEFT_PAREN, offset: index, length: i - index };
@@ -625,7 +668,7 @@ export function next(source: string, index: number): Token {
 			i++;
 			c = source.charCodeAt(i);
 			while (true) {
-				if (c === C_LOWER_X || c === C_UPPER_X) {
+				if (isHexadecimalPrefix(c)) {
 					i++;
 					c = source.charCodeAt(i);
 					return next_hexadecimal(source, index, i, c);
@@ -814,7 +857,26 @@ export function next(source: string, index: number): Token {
 		case C_UPPER_I:
 		case C_UPPER_J:
 		case C_UPPER_K:
+			i++;
+			c = source.charCodeAt(i);
+			return next_identifier(source, index, i, c);
 		case C_UPPER_L:
+			i++;
+			c = source.charCodeAt(i);
+			while (true) {
+				if (c === C_SINGLE_QUOTE) {
+					i++;
+					c = source.charCodeAt(i);
+					return next_character(source, index, i, c, true);
+				}
+				if ((splice_index = skip_splice(source, i, c)) !== i) {
+					i = splice_index;
+					c = source.charCodeAt(i);
+					continue;
+				}
+				break;
+			}
+			return next_identifier(source, index, i, c);
 		case C_UPPER_M:
 		case C_UPPER_N:
 		case C_UPPER_O:
@@ -1110,7 +1172,7 @@ function next_float(source: string, index: number, i: number, c: number, value: 
 		break;
 	}
 	while (true) {
-		if (isExponent(c)) {
+		if (isExponentPrefix(c)) {
 			i++;
 			c = source.charCodeAt(i);
 			while (true) {
@@ -1197,14 +1259,7 @@ function next_hexadecimal(source: string, index: number, i: number, c: number): 
 	let splice_index: number;
 	while (true) {
 		while (isHexadecimal(c)) {
-			let next_value: number;
-			if (isDecimal(c)) {
-				next_value = value * 16 + (c - C_DIGIT_0);
-			} else if (c >= C_LOWER_A && c <= C_LOWER_F) {
-				next_value = value * 16 + (c - C_LOWER_A + 10);
-			} else {
-				next_value = value * 16 + (c - C_UPPER_A + 10);
-			}
+			let next_value = value * 16 + hexValue(c);
 			if (next_value > Number.MAX_SAFE_INTEGER) {
 				return next_hexidecimal_bigint(source, start, i, c, BigInt(value));
 			}
@@ -1226,13 +1281,7 @@ function next_hexidecimal_bigint(source: string, index: number, i: number, c: nu
 	let splice_index: number;
 	while (true) {
 		while (isHexadecimal(c)) {
-			if (isDecimal(c)) {
-				value = value * 16n + BigInt(c - C_DIGIT_0);
-			} else if (c >= C_LOWER_A && c <= C_LOWER_F) {
-				value = value * 16n + BigInt(c - C_LOWER_A + 10);
-			} else {
-				value = value * 16n + BigInt(c - C_UPPER_A + 10);
-			}
+			value = value * 16n + BigInt(hexValue(c));
 			i++;
 			c = source.charCodeAt(i);
 		}
@@ -1397,6 +1446,140 @@ function next_pipe(source: string, index: number, i: number, c: number): Token {
 	return { type: TK_BITWISE_OR, offset: index, length: i - index };
 }
 
+function next_character(source: string, index: number, i: number, c: number, wide: boolean): Token {
+	const ST_CHAR = 0;
+	const ST_ESCAPE = 1;
+	const ST_END = 2;
+
+	let splice_index: number;
+	let character = 0;
+	let characters: number[] | null = null;
+	let state = ST_CHAR;
+
+	state_loop:
+	while (true) {
+		console.log({ state, i, c, character, characters });
+		switch (state) {
+		case ST_CHAR:
+			if (c === C_BACKSLASH) {
+				i++;
+				c = source.charCodeAt(i);
+				state = ST_ESCAPE;
+				continue state_loop;
+			} else if (c === C_QUESTION && source.startsWith("?/", i + 1)) {
+				i += 3;
+				c = source.charCodeAt(i);
+				state = ST_ESCAPE;
+				continue state_loop;
+			} else if (c === C_SINGLE_QUOTE) {
+				return { type: TK_NONE, offset: index, length: i - index };
+			} else if (isHighSurrogate(c)) {
+				const c1 = c;
+				i++;
+				c = source.charCodeAt(i);
+				if (!isLowSurrogate(c)) {
+					return { type: TK_NONE, offset: index, length: i - index };
+				}
+				const c2 = c;
+				character = combineSurrogates(c1, c2);
+				i++;
+				c = source.charCodeAt(i);
+			} else if (isLowSurrogate(c)) {
+				return { type: TK_NONE, offset: index, length: i - index };
+			} else if ((splice_index = skip_splice(source, i, c)) !== i) {
+				i = splice_index;
+				c = source.charCodeAt(i);
+				continue;
+			} else {
+				character = c;
+				i++;
+				c = source.charCodeAt(i);
+			}
+			state = ST_END;
+			continue state_loop;
+		case ST_ESCAPE:
+			while (true) {
+				if (isOctal(c)) {
+					let digits = 1;
+					character = c - C_DIGIT_0;
+					i++;
+					c = source.charCodeAt(i);
+					while (true) {
+						while (digits < 3 && isOctal(c)) {
+							character = (character << 3) + (c - C_DIGIT_0);
+							i++;
+							c = source.charCodeAt(i);
+							digits++;
+						}
+						if ((splice_index = skip_splice(source, i, c)) !== i) {
+							i = splice_index;
+							c = source.charCodeAt(i);
+							continue;
+						}
+						break;
+					}
+					state = ST_END;
+					continue state_loop;
+				} else if (c == C_LOWER_X) {
+					let digits = 0;
+					i++;
+					c = source.charCodeAt(i);
+					while (true) {
+						while (isHexadecimal(c)) {
+							character = (character << 4) + hexValue(c);
+							i++;
+							c = source.charCodeAt(i);
+							digits++;
+						}
+						if ((splice_index = skip_splice(source, i, c)) !== i) {
+							i = splice_index;
+							c = source.charCodeAt(i);
+							continue;
+						}
+						break;
+					}
+					if (!digits) {
+						return { type: TK_NONE, offset: index, length: i - index };
+					}
+					state = ST_END;
+					continue state_loop;
+				}
+				if ((splice_index = skip_splice(source, i, c)) !== i) {
+					i = splice_index;
+					c = source.charCodeAt(i);
+					continue;
+				}
+				break;
+			}
+			return { type: TK_NONE, offset: index, length: i - index };
+		case ST_END:
+			while (true) {
+				if (c === C_SINGLE_QUOTE) {
+					i++;
+					if (characters === null) {
+						return { type: TK_CHARACTER, offset: index, length: i - index, character: character, characters: characters, wide: wide };
+					} else {
+						characters.push(character);
+						return { type: TK_CHARACTER, offset: index, length: i - index, character: -1, characters: characters, wide: wide };
+					}
+				}
+				if ((splice_index = skip_splice(source, i, c)) !== i) {
+					i = splice_index;
+					c = source.charCodeAt(i);
+					continue;
+				}
+				if (characters === null) {
+					characters = [];
+				}
+				characters.push(character);
+				character = 0;
+				state = ST_CHAR;
+				continue state_loop;
+			}
+		}
+	}
+}
+
 function skip_splice(source: string, i: number, c: number): number {
 	let skip_index = i;
 	while (true) {
@@ -1427,11 +1610,13 @@ function skip_splice(source: string, i: number, c: number): number {
 					if (c === C_LINE_FEED) {
 						i++;
 						skip_index = i;
+						c = source.charCodeAt(i);
 						continue;
 					} else if (c === C_CARRIAGE_RETURN) {
 						i++;
 						if (source.charCodeAt(i) === C_LINE_FEED) {
 							i++;
+							c = source.charCodeAt(i);
 						}
 						skip_index = i;
 						continue;

@@ -17,15 +17,16 @@ function formatRate(rate) {
 
 function testString(name, source) {
 	let rates = [];
+	let count = 0;
+
+	source = source.repeat(Math.ceil(10_000_000 / source.length));
 	for (let i = 0; i < 3; i++) {
-		let count = 0;
 		for (const token of tokenize(source)) {
 			count++;
 		}
 	}
 	for (let i = 0; i < 7; i++) {
 		const start = performance.now();
-		let count = 0;
 		for (const token of tokenize(source)) {
 			count++;
 		}
@@ -39,15 +40,15 @@ function testString(name, source) {
 	const max = Math.max(...rates);
 	const med = rates.sort((a, b) => a - b)[3];
 
-	console.log(`[${name}] min: ${formatRate(min)} max: ${formatRate(max)} med: ${formatRate(med)}`);
+	console.log(`[${name}] ${count} min: ${formatRate(min)} max: ${formatRate(max)} med: ${formatRate(med)}`);
 }
 
-testString("newlines", "\n".repeat(1_000_000));
-testString("comments", "/* * */\n".repeat(1_000_000));
-testString("identifiers", "a ab abc abcd abcde abcdef abcdefg abcdefgh abcdefghi\n".repeat(1_000_000));
-testString("keywords", "if define do for int auto case char else enum goto line long void break const elif".repeat(1_000_000));
-testString("splices", " a\\\nb ??/\\\n".repeat(1_000_000));
-testString("numbers", "123 0123 0x123 1.23 .123".repeat(1_000_000));
+testString("newlines", "\n");
+testString("comments", "/* * */\n");
+testString("identifiers", "a ab abc abcd abcde abcdef abcdefg abcdefgh abcdefghi\n");
+testString("keywords", "if define do for int auto case char else enum goto line long void break const elif");
+testString("splices", " a\\\nb ??/\\\n");
+testString("numbers", "123 0123 0x123 1.23 .123");
 testString("function", `int hash(const char *str, int start, int end) {
 	int h = 0x811c9dc5;
 	int i;
@@ -57,4 +58,4 @@ testString("function", `int hash(const char *str, int start, int end) {
   	}
   	return h >>> 0;
 }
-`.repeat(1_000_000));
+`);
