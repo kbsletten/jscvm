@@ -609,6 +609,26 @@ test("next returns TK_CHARACTER", () => {
 	expect(next("L'\\xFF'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 7, character: 0xFF, characters: null, wide: true });
 	expect(next("'😀'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 4, character: 0x1F600, characters: null, wide: false });
 	expect(next("L'😀'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 5, character: 0x1F600, characters: null, wide: true });
+	expect(next("'\\a'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 4, character: 7, characters: null, wide: false });
+	expect(next("L'\\a'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 5, character: 7, characters: null, wide: true });
+	expect(next("'\\b'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 4, character: 8, characters: null, wide: false });
+	expect(next("L'\\b'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 5, character: 8, characters: null, wide: true });
+	expect(next("'\\f'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 4, character: 12, characters: null, wide: false });
+	expect(next("L'\\f'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 5, character: 12, characters: null, wide: true });
+	expect(next("'\\n'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 4, character: 10, characters: null, wide: false });
+	expect(next("L'\\n'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 5, character: 10, characters: null, wide: true });
+	expect(next("'\\r'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 4, character: 13, characters: null, wide: false });
+	expect(next("L'\\r'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 5, character: 13, characters: null, wide: true });
+	expect(next("'\\t'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 4, character: 9, characters: null, wide: false });
+	expect(next("L'\\t'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 5, character: 9, characters: null, wide: true });
+	expect(next("'\\v'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 4, character: 11, characters: null, wide: false });
+	expect(next("L'\\v'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 5, character: 11, characters: null, wide: true });
+	expect(next("'\\''", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 4, character: 39, characters: null, wide: false });
+	expect(next("L'\\''", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 5, character: 39, characters: null, wide: true });
+	expect(next("'\\\"'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 4, character: 34, characters: null, wide: false });
+	expect(next("L'\\\"'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 5, character: 34, characters: null, wide: true });
+	expect(next("'\\?'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 4, character: 63, characters: null, wide: false });
+	expect(next("L'\\?'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 5, character: 63, characters: null, wide: true });
 
 	expect(next("'ab'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 4, character: -1, characters: [97, 98], wide: false });
 	expect(next("L'ab'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 5, character: -1, characters: [97, 98], wide: true });

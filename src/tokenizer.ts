@@ -1458,7 +1458,6 @@ function next_character(source: string, index: number, i: number, c: number, wid
 
 	state_loop:
 	while (true) {
-		console.log({ state, i, c, character, characters });
 		switch (state) {
 		case ST_CHAR:
 			if (c === C_BACKSLASH) {
@@ -1472,6 +1471,7 @@ function next_character(source: string, index: number, i: number, c: number, wid
 				state = ST_ESCAPE;
 				continue state_loop;
 			} else if (c === C_SINGLE_QUOTE) {
+				i++;
 				return { type: TK_NONE, offset: index, length: i - index };
 			} else if (isHighSurrogate(c)) {
 				const c1 = c;
@@ -1485,6 +1485,9 @@ function next_character(source: string, index: number, i: number, c: number, wid
 				i++;
 				c = source.charCodeAt(i);
 			} else if (isLowSurrogate(c)) {
+				return { type: TK_NONE, offset: index, length: i - index };
+			} else if (c === C_CARRIAGE_RETURN || c === C_LINE_FEED) {
+				i++;
 				return { type: TK_NONE, offset: index, length: i - index };
 			} else if ((splice_index = skip_splice(source, i, c)) !== i) {
 				i = splice_index;
@@ -1541,6 +1544,54 @@ function next_character(source: string, index: number, i: number, c: number, wid
 					if (!digits) {
 						return { type: TK_NONE, offset: index, length: i - index };
 					}
+					state = ST_END;
+					continue state_loop;
+				} else if (c === C_LOWER_A) {
+					character = 0x07;
+					i++;
+					c = source.charCodeAt(i);
+					state = ST_END;
+					continue state_loop;
+				} else if (c === C_LOWER_B) {
+					character = 0x08;
+					i++;
+					c = source.charCodeAt(i);
+					state = ST_END;
+					continue state_loop;
+				} else if (c === C_LOWER_F) {
+					character = 0x0C;
+					i++;
+					c = source.charCodeAt(i);
+					state = ST_END;
+					continue state_loop;
+				} else if (c === C_LOWER_N) {
+					character = 0x0A;
+					i++;
+					c = source.charCodeAt(i);
+					state = ST_END;
+					continue state_loop;
+				} else if (c === C_LOWER_R) {
+					character = 0x0D;
+					i++;
+					c = source.charCodeAt(i);
+					state = ST_END;
+					continue state_loop;
+				} else if (c === C_LOWER_T) {
+					character = 0x09;
+					i++;
+					c = source.charCodeAt(i);
+					state = ST_END;
+					continue state_loop;
+				} else if (c === C_LOWER_V) {
+					character = 0x0B;
+					i++;
+					c = source.charCodeAt(i);
+					state = ST_END;
+					continue state_loop;
+				} else if (c === C_BACKSLASH || c === C_SINGLE_QUOTE || c === C_DOUBLE_QUOTE || c === C_QUESTION) {
+					character = c;
+					i++;
+					c = source.charCodeAt(i);
 					state = ST_END;
 					continue state_loop;
 				}
