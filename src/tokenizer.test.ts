@@ -93,6 +93,7 @@ import {
 	TK_BITWISE_OR_ASSIGN,
 	TK_BITWISE_NOT,
 	TK_CHARACTER,
+	TK_STRING,
 } from './tokenizer';
 
 test("next returns TK_EOF", () => {
@@ -634,4 +635,21 @@ test("next returns TK_CHARACTER", () => {
 	expect(next("L'ab'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 5, character: -1, characters: [97, 98], wide: true });
 	expect(next("'a\\142c'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 8, character: -1, characters: [97, 98, 99], wide: false });
 	expect(next("L'a\\142c'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 9, character: -1, characters: [97, 98, 99], wide: true });
+});
+
+test("next returns TK_STRING", () => {
+	expect(next('""', 0)).toEqual({ type: TK_STRING, offset: 0, length: 2, value: "", wide: false });
+	expect(next('"ABC"', 0)).toEqual({ type: TK_STRING, offset: 0, length: 5, value: "ABC", wide: false });
+	expect(next('L""', 0)).toEqual({ type: TK_STRING, offset: 0, length: 3, value: "", wide: true });
+	expect(next('L"ABC"', 0)).toEqual({ type: TK_STRING, offset: 0, length: 6, value: "ABC", wide: true });
+	expect(next('"😀"', 0)).toEqual({ type: TK_STRING, offset: 0, length: 4, value: "😀", wide: false });
+	expect(next('"A\\142C"', 0)).toEqual({ type: TK_STRING, offset: 0, length: 8, value: "AbC", wide: false });
+	expect(next('"A\\x1F600"', 0)).toEqual({ type: TK_STRING, offset: 0, length: 10, value: "A😀", wide: false });
+	expect(next('"\\a\\b\\f\\n\\r\\t\\v"', 0)).toEqual({ type: TK_STRING, offset: 0, length: 16, value: "\x07\b\f\n\r\t\v", wide: false });
+	expect(next('"\\\\\\\'\\"\\?"', 0)).toEqual({ type: TK_STRING, offset: 0, length: 10, value: "\\'\"?", wide: false });
+	expect(next('"??/n"', 0)).toEqual({ type: TK_STRING, offset: 0, length: 6, value: "\n", wide: false });
+	expect(next('"A\\\nBC"', 0)).toEqual({ type: TK_STRING, offset: 0, length: 7, value: "ABC", wide: false });
+	expect(next('L"AB??/\r\nC"', 0)).toEqual({ type: TK_STRING, offset: 0, length: 11, value: "ABC", wide: true });
+	expect(next('"\\x4\\\n1"', 0)).toEqual({ type: TK_STRING, offset: 0, length: 8, value: "A", wide: false });
+	expect(next('L\\\n"ABC"', 0)).toEqual({ type: TK_STRING, offset: 0, length: 8, value: "ABC", wide: true });
 });
