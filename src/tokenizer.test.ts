@@ -1,6 +1,7 @@
 import { test, expect } from 'vitest';
 import {
 	next,
+	TK_NONE,
 	TK_AUTO,
 	TK_BREAK,
 	TK_CASE,
@@ -50,6 +51,7 @@ import {
 	TK_WHITESPACE,
 	TK_INTEGER,
 	TK_FLOATING_POINT,
+	TK_QUESTION,
 	TK_STRINGIZE,
 	TK_CONCAT,
 	TK_LOGICAL_NOT,
@@ -94,23 +96,31 @@ import {
 	TK_BITWISE_NOT,
 	TK_CHARACTER,
 	TK_STRING,
+	TK_ELLIPSIS,
+	TK_ARROW,
+	TK_DIVIDE,
+	TK_DIVIDE_ASSIGN,
+	TK_PERIOD,
 } from './tokenizer';
 
-test("next returns TK_EOF", () => {
-	expect(next("", 0)).toEqual({ type: TK_EOF, offset: 0, length: 0 });
-	expect(next("abcdefg", 7)).toEqual({ type: TK_EOF, offset: 7, length: 0 });
-	expect(next("\\\n", 0)).toEqual({ type: TK_EOF, offset: 0, length: 2 });
-	expect(next("\\\r", 0)).toEqual({ type: TK_EOF, offset: 0, length: 2 });
-	expect(next("\\\r\n", 0)).toEqual({ type: TK_EOF, offset: 0, length: 3 });
-	expect(next("??/\n", 0)).toEqual({ type: TK_EOF, offset: 0, length: 4 });
-	expect(next("??/\r", 0)).toEqual({ type: TK_EOF, offset: 0, length: 4 });
-	expect(next("??/\r\n", 0)).toEqual({ type: TK_EOF, offset: 0, length: 5 });
+test("next returns TK_NONE", () => {
+	expect(next("/* *", 0)).toEqual({ type: TK_NONE, offset: 0, length: 4 });
+	expect(next("1.2FL", 0)).toEqual({ type: TK_NONE, offset: 0, length: 5 });
+	expect(next("1.2LF", 0)).toEqual({ type: TK_NONE, offset: 0, length: 5 });
+	expect(next("'", 0)).toEqual({ type: TK_NONE, offset: 0, length: 1 });
+	expect(next("''", 0)).toEqual({ type: TK_NONE, offset: 0, length: 2 });
+	expect(next('"', 0)).toEqual({ type: TK_NONE, offset: 0, length: 1 });
+	expect(next("1.e", 0)).toEqual({ type: TK_NONE, offset: 0, length: 3 });
+	expect(next("0x", 0)).toEqual({ type: TK_NONE, offset: 0, length: 2 });
+	expect(next("08", 0)).toEqual({ type: TK_NONE, offset: 0, length: 2 });
+	expect(next("123abc", 0)).toEqual({ type: TK_NONE, offset: 0, length: 6 });
 });
 
 test("next returns TK_COMMENT", () => {
 	expect(next("/* comment */", 0)).toEqual({ type: TK_COMMENT, offset: 0, length: 13 });
 	expect(next("/* multi\nline */", 0)).toEqual({ type: TK_COMMENT, offset: 0, length: 16 });
 	expect(next("/\\\n* comment *\\\n/", 0)).toEqual({ type: TK_COMMENT, offset: 0, length: 17 });
+	expect(next("/* a * b */", 0)).toEqual({ type: TK_COMMENT, offset: 0, length: 11 });
 });
 
 test("next returns TK_WHITESPACE", () => {
@@ -152,6 +162,7 @@ test("next returns TK_FOR", () => {
 test("next returns TK_INT", () => {
 	expect(next("int", 0)).toEqual({ type: TK_INT, offset: 0, length: 3 });
 	expect(next("i\\\nnt", 0)).toEqual({ type: TK_INT, offset: 0, length: 5 });
+	expect(next("??/\nint", 0)).toEqual({ type: TK_INT, offset: 0, length: 7 });
 });
 
 test("next returns TK_AUTO", () => {
@@ -344,7 +355,7 @@ test("next returns TK_VOLATILE", () => {
 	expect(next("v\\\nolatile", 0)).toEqual({ type: TK_VOLATILE, offset: 0, length: 10 });
 });
 
-test("next returns TK_NUMBER", () => {
+test("next returns TK_INTEGER", () => {
 	expect(next("123", 0)).toEqual({ type: TK_INTEGER, offset: 0, length: 3, value: 123, unsigned: false, long: false });
 	expect(next("123u", 0)).toEqual({ type: TK_INTEGER, offset: 0, length: 4, value: 123, unsigned: true, long: false });
 	expect(next("123l", 0)).toEqual({ type: TK_INTEGER, offset: 0, length: 4, value: 123, unsigned: false, long: true });
@@ -352,24 +363,27 @@ test("next returns TK_NUMBER", () => {
 	expect(next("123LU", 0)).toEqual({ type: TK_INTEGER, offset: 0, length: 5, value: 123, unsigned: true, long: true });
 	expect(next("0123", 0)).toEqual({ type: TK_INTEGER, offset: 0, length: 4, value: 83, unsigned: false, long: false });
 	expect(next("0x123", 0)).toEqual({ type: TK_INTEGER, offset: 0, length: 5, value: 0x123, unsigned: false, long: false });
-	expect(next("1.2", 0)).toEqual({ type: TK_FLOATING_POINT, offset: 0, length: 3, value: 1.2, float: false, long: false });
-	expect(next("1.2e3", 0)).toEqual({ type: TK_FLOATING_POINT, offset: 0, length: 5, value: 1.2e3, float: false, long: false });
-	expect(next("1.2e-3", 0)).toEqual({ type: TK_FLOATING_POINT, offset: 0, length: 6, value: 1.2e-3, float: false, long: false });
-	expect(next("1.2f", 0)).toEqual({ type: TK_FLOATING_POINT, offset: 0, length: 4, value: 1.2, float: true, long: false });
-	expect(next("1.2l", 0)).toEqual({ type: TK_FLOATING_POINT, offset: 0, length: 4, value: 1.2, float: false, long: true });
-	expect(next("1.2FL", 0)).toEqual({ type: TK_FLOATING_POINT, offset: 0, length: 5, value: 1.2, float: true, long: true });
-	expect(next("1.2LF", 0)).toEqual({ type: TK_FLOATING_POINT, offset: 0, length: 5, value: 1.2, float: true, long: true });
-	expect(next(".123", 0)).toEqual({ type: TK_FLOATING_POINT, offset: 0, length: 4, value: 0.123, float: false, long: false });
 	expect(next("9007199254740991", 0)).toEqual({ type: TK_INTEGER, offset: 0, length: 16, value: 9007199254740991, unsigned: false, long: false });
 	expect(next("9007199254740993", 0)).toEqual({ type: TK_INTEGER, offset: 0, length: 16, value: 9007199254740993n, unsigned: false, long: false });
 	expect(next("0377777777777777777", 0)).toEqual({ type: TK_INTEGER, offset: 0, length: 19, value: 0o377777777777777777, unsigned: false, long: false });
 	expect(next("0400000000000000001", 0)).toEqual({ type: TK_INTEGER, offset: 0, length: 19, value: 0o0400000000000000001n, unsigned: false, long: false });
 	expect(next("0x1fffffffffffff", 0)).toEqual({ type: TK_INTEGER, offset: 0, length: 16, value: 0x1fffffffffffff, unsigned: false, long: false });
 	expect(next("0x20000000000001", 0)).toEqual({ type: TK_INTEGER, offset: 0, length: 16, value: 0x20000000000001n, unsigned: false, long: false });
-	expect(next("9007199254740991.", 0)).toEqual({ type: TK_FLOATING_POINT, offset: 0, length: 17, value: 9007199254740991, float: false, long: false });
-	expect(next("9007199254740993.", 0)).toEqual({ type: TK_FLOATING_POINT, offset: 0, length: 17, value: 9007199254740992, float: false, long: false });
 	expect(next("1\\\n2\\\nu\\\nl", 0)).toEqual({ type: TK_INTEGER, offset: 0, length: 10, value: 12, unsigned: true, long: true });
 	expect(next("1\\\n2\\\nL\\\nU", 0)).toEqual({ type: TK_INTEGER, offset: 0, length: 10, value: 12, unsigned: true, long: true });
+});
+
+test("next returns TK_FLOATING_POINT", () => {
+	expect(next("0.5", 0)).toEqual({ type: TK_FLOATING_POINT, offset: 0, length: 3, value: 0.5, float: false, long: false });
+	expect(next("1e2", 0)).toEqual({ type: TK_FLOATING_POINT, offset: 0, length: 3, value: 100, float: false, long: false });
+	expect(next("1.2", 0)).toEqual({ type: TK_FLOATING_POINT, offset: 0, length: 3, value: 1.2, float: false, long: false });
+	expect(next("1.2e3", 0)).toEqual({ type: TK_FLOATING_POINT, offset: 0, length: 5, value: 1.2e3, float: false, long: false });
+	expect(next("1.2e-3", 0)).toEqual({ type: TK_FLOATING_POINT, offset: 0, length: 6, value: 1.2e-3, float: false, long: false });
+	expect(next("1.2f", 0)).toEqual({ type: TK_FLOATING_POINT, offset: 0, length: 4, value: 1.2, float: true, long: false });
+	expect(next("1.2l", 0)).toEqual({ type: TK_FLOATING_POINT, offset: 0, length: 4, value: 1.2, float: false, long: true });
+	expect(next(".123", 0)).toEqual({ type: TK_FLOATING_POINT, offset: 0, length: 4, value: 0.123, float: false, long: false });
+	expect(next("9007199254740991.", 0)).toEqual({ type: TK_FLOATING_POINT, offset: 0, length: 17, value: 9007199254740991, float: false, long: false });
+	expect(next("9007199254740993.", 0)).toEqual({ type: TK_FLOATING_POINT, offset: 0, length: 17, value: 9007199254740992, float: false, long: false });
 	expect(next("1\\\n.\\\n2\\\ne\\\n+\\\n3\\\nf", 0)).toEqual({ type: TK_FLOATING_POINT, offset: 0, length: 19, value: 1.2e+3, float: true, long: false });
 	expect(next("1\\\n.\\\n2\\\ne\\\n-\\\n3\\\nl", 0)).toEqual({ type: TK_FLOATING_POINT, offset: 0, length: 19, value: 1.2e-3, float: false, long: true });
 });
@@ -386,6 +400,10 @@ test("next returns TK_CONCAT", () => {
 	expect(next("??=??=", 0)).toEqual({ type: TK_CONCAT, offset: 0, length: 6 });
 	expect(next("#\\\n#", 0)).toEqual({ type: TK_CONCAT, offset: 0, length: 4 });
 	expect(next("??=??/\n??=", 0)).toEqual({ type: TK_CONCAT, offset: 0, length: 10 });
+});
+
+test("next returns TK_QUESTION", () => {
+	expect(next("??x", 0)).toEqual({ type: TK_QUESTION, offset: 0, length: 1 });
 });
 
 test("next returns TK_LOGICAL_NOT", () => {
@@ -432,6 +450,19 @@ test("next returns TK_ASTERISK", () => {
 	expect(next("*", 0)).toEqual({ type: TK_ASTERISK, offset: 0, length: 1 });
 });
 
+test("next returns TK_DIVIDE", () => {
+	expect(next("/", 0)).toEqual({ type: TK_DIVIDE, offset: 0, length: 1 });
+});
+
+test("next returns TK_DIVIDE_ASSIGN", () => {
+	expect(next("/=", 0)).toEqual({ type: TK_DIVIDE_ASSIGN, offset: 0, length: 2 });
+	expect(next("/\\\n=", 0)).toEqual({ type: TK_DIVIDE_ASSIGN, offset: 0, length: 4 });
+});
+
+test("next returns TK_PERIOD", () => {
+	expect(next(".", 0)).toEqual({ type: TK_PERIOD, offset: 0, length: 1 });
+});
+
 test("next returns TK_MULTIPLY_ASSIGN", () => {
 	expect(next("*=", 0)).toEqual({ type: TK_MULTIPLY_ASSIGN, offset: 0, length: 2 });
 	expect(next("*\\\n=", 0)).toEqual({ type: TK_MULTIPLY_ASSIGN, offset: 0, length: 4 });
@@ -467,6 +498,16 @@ test("next returns TK_MINUS_ASSIGN", () => {
 test("next returns TK_DECREMENT", () => {
 	expect(next("--", 0)).toEqual({ type: TK_DECREMENT, offset: 0, length: 2 });
 	expect(next("-\\\n-", 0)).toEqual({ type: TK_DECREMENT, offset: 0, length: 4 });
+});
+
+test("next returns TK_ARROW", () => {
+	expect(next("->", 0)).toEqual({ type: TK_ARROW, offset: 0, length: 2 });
+	expect(next("-\\\n>", 0)).toEqual({ type: TK_ARROW, offset: 0, length: 4 });
+});
+
+test("next returns TK_ELLIPSIS", () => {
+	expect(next("...", 0)).toEqual({ type: TK_ELLIPSIS, offset: 0, length: 3 });
+	expect(next(".\\\n.\\\n.", 0)).toEqual({ type: TK_ELLIPSIS, offset: 0, length: 7 });
 });
 
 test("next returns TK_COLON", () => {
@@ -635,6 +676,7 @@ test("next returns TK_CHARACTER", () => {
 	expect(next("L'ab'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 5, character: -1, characters: [97, 98], wide: true });
 	expect(next("'a\\142c'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 8, character: -1, characters: [97, 98, 99], wide: false });
 	expect(next("L'a\\142c'", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 9, character: -1, characters: [97, 98, 99], wide: true });
+	expect(next("'??='", 0)).toEqual({ type: TK_CHARACTER, offset: 0, length: 5, character: 0x23, characters: null, wide: false });
 });
 
 test("next returns TK_STRING", () => {
@@ -652,4 +694,16 @@ test("next returns TK_STRING", () => {
 	expect(next('L"AB??/\r\nC"', 0)).toEqual({ type: TK_STRING, offset: 0, length: 11, value: "ABC", wide: true });
 	expect(next('"\\x4\\\n1"', 0)).toEqual({ type: TK_STRING, offset: 0, length: 8, value: "A", wide: false });
 	expect(next('L\\\n"ABC"', 0)).toEqual({ type: TK_STRING, offset: 0, length: 8, value: "ABC", wide: true });
+	expect(next('"??="', 0)).toEqual({ type: TK_STRING, offset: 0, length: 5, value: "#", wide: false });
+});
+
+test("next returns TK_EOF", () => {
+	expect(next("", 0)).toEqual({ type: TK_EOF, offset: 0, length: 0 });
+	expect(next("abcdefg", 7)).toEqual({ type: TK_EOF, offset: 7, length: 0 });
+	expect(next("\\\n", 0)).toEqual({ type: TK_EOF, offset: 0, length: 2 });
+	expect(next("\\\r", 0)).toEqual({ type: TK_EOF, offset: 0, length: 2 });
+	expect(next("\\\r\n", 0)).toEqual({ type: TK_EOF, offset: 0, length: 3 });
+	expect(next("??/\n", 0)).toEqual({ type: TK_EOF, offset: 0, length: 4 });
+	expect(next("??/\r", 0)).toEqual({ type: TK_EOF, offset: 0, length: 4 });
+	expect(next("??/\r\n", 0)).toEqual({ type: TK_EOF, offset: 0, length: 5 });
 });

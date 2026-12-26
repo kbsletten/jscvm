@@ -92,6 +92,11 @@ export const TK_LOGICAL_OR = 90;
 export const TK_BITWISE_NOT = 91;
 export const TK_CHARACTER = 92;
 export const TK_STRING = 93;
+export const TK_DIVIDE = 94;
+export const TK_DIVIDE_ASSIGN = 95;
+export const TK_PERIOD = 96;
+export const TK_ARROW = 97;
+export const TK_ELLIPSIS = 98;
 
 export const TK_EOF = 9999;
 
@@ -174,6 +179,11 @@ export type SimpleTokenType =
 	| typeof TK_BITWISE_OR_ASSIGN
 	| typeof TK_LOGICAL_OR
 	| typeof TK_BITWISE_NOT
+	| typeof TK_DIVIDE
+	| typeof TK_DIVIDE_ASSIGN
+	| typeof TK_PERIOD
+	| typeof TK_ARROW
+	| typeof TK_ELLIPSIS
 	| typeof TK_EOF
 ;
 
@@ -625,6 +635,9 @@ export function next(source: string, index: number): Token {
 				} else if (c === C_MINUS) {
 					i++;
 					return { type: TK_DECREMENT, offset: index, length: i - index };
+				} else if (c === C_GREATER_THAN) {
+					i++;
+					return { type: TK_ARROW, offset: index, length: i - index };
 				}
 				if ((splice_index = skip_splice(source, i, c)) !== i) {
 					i = splice_index;
@@ -644,10 +657,25 @@ export function next(source: string, index: number): Token {
 					i = splice_index;
 					c = source.charCodeAt(i);
 					continue;
+				} else if (c === C_PERIOD) {
+					i++;
+					c = source.charCodeAt(i);
+					while (true) {
+						if ((splice_index = skip_splice(source, i, c)) !== i) {
+							i = splice_index;
+							c = source.charCodeAt(i);
+						}
+						if (c === C_PERIOD) {
+							i++;
+							return { type: TK_ELLIPSIS, offset: index, length: i - index };
+						}
+						break;
+					}
+					return { type: TK_PERIOD, offset: index, length: 1 };
 				}
 				break;
 			}
-			return { type: TK_NONE, offset: index, length: i - index };
+			return { type: TK_PERIOD, offset: index, length: i - index };
 		case C_SLASH:
 			i++;
 			c = source.charCodeAt(i);
@@ -656,6 +684,9 @@ export function next(source: string, index: number): Token {
 					i++;
 					c = source.charCodeAt(i);
 					return next_comment(source, index, i, c);
+				} else if (c === C_EQUALS) {
+					i++;
+					return { type: TK_DIVIDE_ASSIGN, offset: index, length: i - index };
 				}
 				if ((splice_index = skip_splice(source, i, c)) !== i) {
 					i = splice_index;
@@ -664,23 +695,10 @@ export function next(source: string, index: number): Token {
 				}
 				break;
 			}
-			return { type: TK_NONE, offset: index, length: i - index };
+			return { type: TK_DIVIDE, offset: index, length: i - index };
 		case C_DIGIT_0:
 			i++;
 			c = source.charCodeAt(i);
-			while (true) {
-				if (isHexadecimalPrefix(c)) {
-					i++;
-					c = source.charCodeAt(i);
-					return next_hexadecimal(source, index, i, c);
-				}
-				if ((splice_index = skip_splice(source, i, c)) !== i) {
-					i = splice_index;
-					c = source.charCodeAt(i);
-					continue;
-				}
-				break;
-			}
 			return next_octal(source, index, i, c);
 		case C_DIGIT_1:
 		case C_DIGIT_2:
@@ -787,63 +805,58 @@ export function next(source: string, index: number): Token {
 			}
 			return { type: TK_GREATER_THAN, offset: index, length: i - index };
 		case C_QUESTION:
-			i++;
-			c = source.charCodeAt(i);
-			if (c === C_QUESTION) {
-				i++;
+			switch (trigraph_replacement(source, i)) {
+			case TR_HASH:
+				i += 3;
 				c = source.charCodeAt(i);
-				if (c === C_SLASH) {
+				return next_hash(source, index, i, c);
+			case TR_LEFT_BRACKET:
+				i += 3;
+				c = source.charCodeAt(i);
+				return { type: TK_LEFT_BRACKET, offset: index, length: i - index };
+			case TR_RIGHT_BRACKET:
+				i += 3;
+				c = source.charCodeAt(i);
+				return { type: TK_RIGHT_BRACKET, offset: index, length: i - index };
+			case TR_CARET:
+				i += 3;
+				c = source.charCodeAt(i);
+				return next_xor(source, index, i, c);
+			case TR_LEFT_BRACE:
+				i += 3;
+				c = source.charCodeAt(i);
+				return { type: TK_LEFT_BRACE, offset: index, length: i - index };
+			case TR_RIGHT_BRACE:
+				i += 3;
+				c = source.charCodeAt(i);
+				return { type: TK_RIGHT_BRACE, offset: index, length: i - index };
+			case TR_PIPE:
+				i += 3;
+				c = source.charCodeAt(i);
+				return next_pipe(source, index, i, c);
+			case TR_TILDE:
+				i += 3;
+				c = source.charCodeAt(i);
+				return { type: TK_BITWISE_NOT, offset: index, length: i - index };
+			case TR_BACKSLASH:
+				i += 3;
+				c = source.charCodeAt(i);
+				if (c === C_LINE_FEED) {
+					i++;
+					c = source.charCodeAt(i);
+					continue main;
+				} else if (c === C_CARRIAGE_RETURN) {
 					i++;
 					c = source.charCodeAt(i);
 					if (c === C_LINE_FEED) {
 						i++;
 						c = source.charCodeAt(i);
-						continue main;
-					} else if (c === C_CARRIAGE_RETURN) {
-						i++;
-						c = source.charCodeAt(i);
-						if (c === C_LINE_FEED) {
-							i++;
-							c = source.charCodeAt(i);
-						}
-						continue main;
 					}
-				} else if (c === C_EQUALS) {
-					i++;
-					c = source.charCodeAt(i);
-					return next_hash(source, index, i, c);
-				} else if (c === C_LEFT_PAREN) {
-					i++;
-					c = source.charCodeAt(i);
-					return { type: TK_LEFT_BRACKET, offset: index, length: i - index };
-				} else if (c === C_RIGHT_PAREN) {
-					i++;
-					c = source.charCodeAt(i);
-					return { type: TK_RIGHT_BRACKET, offset: index, length: i - index };
-				} else if (c === C_SINGLE_QUOTE) {
-					i++;
-					c = source.charCodeAt(i);
-					return next_xor(source, index, i, c);
-				} else if (c === C_LESS_THAN) {
-					i++;
-					c = source.charCodeAt(i);
-					return { type: TK_LEFT_BRACE, offset: index, length: i - index };
-				} else if (c === C_GREATER_THAN) {
-					i++;
-					c = source.charCodeAt(i);
-					return { type: TK_RIGHT_BRACE, offset: index, length: i - index };
-				} else if (c === C_EXCLAMATION) {
-					i++;
-					c = source.charCodeAt(i);
-					return next_pipe(source, index, i, c);
-				} else if (c === C_MINUS) {
-					i++;
-					c = source.charCodeAt(i);
-					return { type: TK_BITWISE_NOT, offset: index, length: i - index };
+					continue main;
 				}
 				return { type: TK_NONE, offset: index, length: i - index };
 			}
-			return { type: TK_QUESTION, offset: index, length: i - index };
+			return { type: TK_QUESTION, offset: index, length: 1 };
 		case C_AT:
 			i++;
 			return { type: TK_NONE, offset: index, length: i - index };
@@ -993,32 +1006,38 @@ function next_whitespace(source: string, index: number, i: number, c: number): T
 function next_comment(source: string, index: number, i: number, c: number): Token {
 	let splice_index: number;
 	while (true) {
-		while (c !== C_ASTERISK) {
+		if (i >= source.length) {
+			return { type: TK_NONE, offset: index, length: i - index };
+		}
+		if (c === C_ASTERISK) {
 			i++;
 			c = source.charCodeAt(i);
-		}
-		i++;
-		c = source.charCodeAt(i);
-		while (true) {
+			if ((splice_index = skip_splice(source, i, c)) !== i) {
+				i = splice_index;
+				c = source.charCodeAt(i);
+			}
 			if (c === C_SLASH) {
 				i++;
 				return { type: TK_COMMENT, offset: index, length: i - index };
 			}
-			if ((splice_index = skip_splice(source, i, c)) !== i) {
-				i = splice_index;
-				c = source.charCodeAt(i);
-				continue;
+			if (i >= source.length) {
+				return { type: TK_NONE, offset: index, length: i - index };
 			}
-			break;
+		} else {
+			i++;
+			c = source.charCodeAt(i);
 		}
-		return { type: TK_COMMENT, offset: index, length: i - index };
+		if ((splice_index = skip_splice(source, i, c)) !== i) {
+			i = splice_index;
+			c = source.charCodeAt(i);
+		}
 	}
 }
 
 function next_identifier(source: string, index: number, i: number, c: number): Token {
 	let splice_index: number;
-	let slices: [number, number][] | null = null;
 	let last_slice_start = i - 1;
+	let slices: [number, number][] | null = last_slice_start > index ? [] : null;
 	while (true) {
 		while (isIdentifier(c)) {
 			i++;
@@ -1119,13 +1138,23 @@ function next_decimal(source: string, index: number, i: number, c: number, value
 			c = source.charCodeAt(i);
 			return next_float(source, start, i, c, value);
 		}
-		if ((splice_index = skip_splice(source, i, c)) !== i)
-		{
+		if (isExponentPrefix(c)) {
+			i++;
+			c = source.charCodeAt(i);
+			return next_exponent(source, start, i, c, value);
+		}
+		if ((splice_index = skip_splice(source, i, c)) !== i) {
 			i = splice_index;
 			c = source.charCodeAt(i);
 			continue;
 		}
 		break;
+	}
+	if (isUnsignedSuffix(c) || isLongSuffix(c)) {
+		return next_integer(source, start, i, c, value);
+	}
+	if (isIdentifier(c)) {
+		return next_invalid_preprocessing_number(source, index, i, c);
 	}
 	return next_integer(source, start, i, c, value);
 }
@@ -1144,6 +1173,11 @@ function next_decimal_bigint(source: string, index: number, i: number, c: number
 			c = source.charCodeAt(i);
 			return next_float(source, start, i, c, Number(value));
 		}
+		if (isExponentPrefix(c)) {
+			i++;
+			c = source.charCodeAt(i);
+			return next_exponent(source, start, i, c, Number(value));
+		}
 		if ((splice_index = skip_splice(source, i, c)) !== i) {
 			i = splice_index;
 			c = source.charCodeAt(i);
@@ -1151,17 +1185,73 @@ function next_decimal_bigint(source: string, index: number, i: number, c: number
 		}
 		break;
 	}
+	if (isUnsignedSuffix(c) || isLongSuffix(c)) {
+		return next_integer(source, start, i, c, value);
+	}
+	if (isIdentifier(c)) {
+		return next_invalid_preprocessing_number(source, index, i, c);
+	}
 	return next_integer(source, start, i, c, value);
+}
+
+function next_octal_decimal_tail(source: string, index: number, i: number, c: number, value: number): Token {
+	let splice_index: number;
+	while (true) {
+		while (isDecimal(c)) {
+			value = value * 10 + (c - C_DIGIT_0);
+			i++;
+			c = source.charCodeAt(i);
+		}
+		if ((splice_index = skip_splice(source, i, c)) !== i) {
+			i = splice_index;
+			c = source.charCodeAt(i);
+			continue;
+		}
+		break;
+	}
+	if (c === C_PERIOD) {
+		i++;
+		c = source.charCodeAt(i);
+		return next_float(source, index, i, c, value);
+	}
+	if (isExponentPrefix(c)) {
+		i++;
+		c = source.charCodeAt(i);
+		return next_exponent(source, index, i, c, value);
+	}
+	return next_invalid_preprocessing_number(source, index, i, c);
+}
+
+function next_invalid_preprocessing_number(source: string, index: number, i: number, c: number): Token {
+	let previous_was_exponent = false;
+	let splice_index: number;
+	while (true) {
+		if ((splice_index = skip_splice(source, i, c)) !== i) {
+			i = splice_index;
+			c = source.charCodeAt(i);
+			continue;
+		}
+		if (isDecimal(c) || isIdentifier(c) || c === C_UNDERSCORE || c === C_PERIOD) {
+			previous_was_exponent = c === C_LOWER_E || c === C_UPPER_E;
+			i++;
+			c = source.charCodeAt(i);
+			continue;
+		}
+		if (previous_was_exponent && (c === C_PLUS || c === C_MINUS)) {
+			previous_was_exponent = false;
+			i++;
+			c = source.charCodeAt(i);
+			continue;
+		}
+		break;
+	}
+	return { type: TK_NONE, offset: index, length: i - index };
 }
 
 function next_float(source: string, index: number, i: number, c: number, value: number): Token {
 	let splice_index: number;
 	let fraction: number = 0;
 	let fraction_digits = 0;
-	let exponent: number = 0;
-	let exponent_sign: number = 1;
-	let float = false;
-	let long = false;
 	while (true) {
 		while (isDecimal(c)) {
 			fraction = fraction * 10 + (c - C_DIGIT_0);
@@ -1176,92 +1266,95 @@ function next_float(source: string, index: number, i: number, c: number, value: 
 		}
 		break;
 	}
+	value += fraction / Math.pow(10, fraction_digits);
+	if (isExponentPrefix(c)) {
+		i++;
+		c = source.charCodeAt(i);
+		return next_exponent(source, index, i, c, value);
+	}
+	return next_float_suffix(source, index, i, c, value);
+}
+
+function next_exponent(source: string, index: number, i: number, c: number, value: number): Token {
+	let splice_index: number;
+	let exponent = 0;
+	let exponent_sign = 1;
+	if ((splice_index = skip_splice(source, i, c)) !== i) {
+		i = splice_index;
+		c = source.charCodeAt(i);
+	}
+	if (c === C_PLUS) {
+		i++;
+		c = source.charCodeAt(i);
+		if ((splice_index = skip_splice(source, i, c)) !== i) {
+			i = splice_index;
+			c = source.charCodeAt(i);
+		}
+	} else if (c === C_MINUS) {
+		exponent_sign = -1;
+		i++;
+		c = source.charCodeAt(i);
+		if ((splice_index = skip_splice(source, i, c)) !== i) {
+			i = splice_index;
+			c = source.charCodeAt(i);
+		}
+	}
+	let digits = 0;
 	while (true) {
-		if (isExponentPrefix(c)) {
+		while (isDecimal(c)) {
+			exponent = exponent * 10 + (c - C_DIGIT_0);
+			digits++;
 			i++;
 			c = source.charCodeAt(i);
-			while (true) {
-				if (c === C_PLUS) {
-					i++;
-					c = source.charCodeAt(i);
-				} else if (c === C_MINUS) {
-					exponent_sign = -1;
-					i++;
-					c = source.charCodeAt(i);
-				} else if ((splice_index = skip_splice(source, i, c)) !== i) {
-					i = splice_index;
-					c = source.charCodeAt(i);
-					continue;
-				}
-				break;
-			}
-			while (true) {
-				while (isDecimal(c)) {
-					exponent = exponent * 10 + (c - C_DIGIT_0);
-					i++;
-					c = source.charCodeAt(i);
-				}
-				if ((splice_index = skip_splice(source, i, c)) !== i) {
-					i = splice_index;
-					c = source.charCodeAt(i);
-					continue;
-				}
-				break;
-			}
-		} else if ((splice_index = skip_splice(source, i, c)) !== i) {
+		}
+		if ((splice_index = skip_splice(source, i, c)) !== i) {
 			i = splice_index;
 			c = source.charCodeAt(i);
 			continue;
 		}
 		break;
 	}
-	while (true) {
-		if (isFloatSuffix(c)) {
-			float = true;
-			i++;
-			c = source.charCodeAt(i);
-			while (true) {
-				if (isLongSuffix(c)) {
-					long = true;
-					i++;
-					c = source.charCodeAt(i);
-				} else if ((splice_index = skip_splice(source, i, c)) !== i) {
-					i = splice_index;
-					c = source.charCodeAt(i);
-					continue;
-				}
-				break;
-			}
-		} else if (isLongSuffix(c)) {
-			long = true;
-			i++;
-			c = source.charCodeAt(i);
-			while (true) {
-				if (isFloatSuffix(c)) {
-					float = true;
-					i++;
-					c = source.charCodeAt(i);
-				} else if ((splice_index = skip_splice(source, i, c)) !== i) {
-					i = splice_index;
-					c = source.charCodeAt(i);
-					continue;
-				}
-				break;
-			}
-		} else if ((splice_index = skip_splice(source, i, c)) !== i) {
+	if (digits === 0) {
+		return next_invalid_preprocessing_number(source, index, i, c);
+	}
+	return next_float_suffix(source, index, i, c, value * Math.pow(10, exponent_sign * exponent));
+}
+
+function next_float_suffix(source: string, index: number, i: number, c: number, value: number): Token {
+	let splice_index: number;
+	let float = false;
+	let long = false;
+	if (isFloatSuffix(c)) {
+		float = true;
+		i++;
+		c = source.charCodeAt(i);
+		if ((splice_index = skip_splice(source, i, c)) !== i) {
 			i = splice_index;
 			c = source.charCodeAt(i);
-			continue;
 		}
-		break;
+	} else if (isLongSuffix(c)) {
+		long = true;
+		i++;
+		c = source.charCodeAt(i);
+		if ((splice_index = skip_splice(source, i, c)) !== i) {
+			i = splice_index;
+			c = source.charCodeAt(i);
+		}
 	}
-	return { type: TK_FLOATING_POINT, offset: index, length: i - index, value: (value + (fraction / Math.pow(10, fraction_digits))) * Math.pow(10, exponent_sign * exponent), float, long };
+	if (isFloatSuffix(c) || isLongSuffix(c)) {
+		return next_invalid_preprocessing_number(source, index, i, c);
+	}
+	if (c === C_PERIOD || c === C_UNDERSCORE || (c >= C_UPPER_A && c <= C_UPPER_Z) || (c >= C_LOWER_A && c <= C_LOWER_Z)) {
+		return next_invalid_preprocessing_number(source, index, i, c);
+	}
+	return { type: TK_FLOATING_POINT, offset: index, length: i - index, value, float, long };
 }
 
 function next_hexadecimal(source: string, index: number, i: number, c: number): Token {
 	let start = index;
 	let value = 0;
 	let splice_index: number;
+	let digits = 0;
 	while (true) {
 		while (isHexadecimal(c)) {
 			let next_value = value * 16 + hexValue(c);
@@ -1269,6 +1362,7 @@ function next_hexadecimal(source: string, index: number, i: number, c: number): 
 				return next_hexidecimal_bigint(source, start, i, c, BigInt(value));
 			}
 			value = next_value;
+			digits++;
 			i++;
 			c = source.charCodeAt(i);
 		}
@@ -1278,15 +1372,25 @@ function next_hexadecimal(source: string, index: number, i: number, c: number): 
 			continue;
 		}
 		break;
+	}
+	if (digits === 0) {
+		return next_invalid_preprocessing_number(source, index, i, c);
+	}
+	if (c === C_PERIOD || c === C_UNDERSCORE || (c >= C_UPPER_A && c <= C_UPPER_Z) || (c >= C_LOWER_A && c <= C_LOWER_Z)) {
+		if (!isUnsignedSuffix(c) && !isLongSuffix(c)) {
+			return next_invalid_preprocessing_number(source, index, i, c);
+		}
 	}
 	return next_integer(source, start, i, c, value);
 }
 
 function next_hexidecimal_bigint(source: string, index: number, i: number, c: number, value: bigint): Token {
 	let splice_index: number;
+	let digits = 1;
 	while (true) {
 		while (isHexadecimal(c)) {
 			value = value * 16n + BigInt(hexValue(c));
+			digits++;
 			i++;
 			c = source.charCodeAt(i);
 		}
@@ -1297,18 +1401,30 @@ function next_hexidecimal_bigint(source: string, index: number, i: number, c: nu
 		}
 		break;
 	}
+	if (c === C_PERIOD || c === C_UNDERSCORE || (c >= C_UPPER_A && c <= C_UPPER_Z) || (c >= C_LOWER_A && c <= C_LOWER_Z)) {
+		if (!isUnsignedSuffix(c) && !isLongSuffix(c)) {
+			return next_invalid_preprocessing_number(source, index, i, c);
+		}
+	}
 	return next_integer(source, index, i, c, value);
 }
 
 function next_octal(source: string, index: number, i: number, c: number): Token {
 	let value = 0;
+	let decimal_value = 0;
 	let splice_index: number;
 	while (true) {
+		if (isHexadecimalPrefix(c)) {
+			i++;
+			c = source.charCodeAt(i);
+			return next_hexadecimal(source, index, i, c);
+		}
 		while (isOctal(c)) {
 			const next_value = value * 8 + (c - C_DIGIT_0);
 			if (next_value > Number.MAX_SAFE_INTEGER) {
-				return next_octal_bigint(source, index, i, c, BigInt(value));
+				return next_octal_bigint(source, index, i, c, BigInt(value), decimal_value);
 			}
+			decimal_value = decimal_value * 10 + (c - C_DIGIT_0);
 			i++;
 			c = source.charCodeAt(i);
 			value = next_value;
@@ -1320,14 +1436,33 @@ function next_octal(source: string, index: number, i: number, c: number): Token 
 		}
 		break;
 	}
+	if (c >= C_DIGIT_8 && c <= C_DIGIT_9) {
+		return next_octal_decimal_tail(source, index, i, c, decimal_value);
+	}
+	if (c === C_PERIOD) {
+		i++;
+		c = source.charCodeAt(i);
+		return next_float(source, index, i, c, decimal_value);
+	}
+	if (isExponentPrefix(c)) {
+		i++;
+		c = source.charCodeAt(i);
+		return next_exponent(source, index, i, c, decimal_value);
+	}
+	if (c === C_UNDERSCORE || (c >= C_UPPER_A && c <= C_UPPER_Z) || (c >= C_LOWER_A && c <= C_LOWER_Z)) {
+		if (!isUnsignedSuffix(c) && !isLongSuffix(c)) {
+			return next_invalid_preprocessing_number(source, index, i, c);
+		}
+	}
 	return next_integer(source, index, i, c, value);
 }
 
-function next_octal_bigint(source: string, index: number, i: number, c: number, value: bigint): Token {
+function next_octal_bigint(source: string, index: number, i: number, c: number, value: bigint, decimal_value: number): Token {
 	let splice_index: number;
 	while (true) {
 		while (isOctal(c)) {
 			value = value * 8n + BigInt(c - C_DIGIT_0);
+			decimal_value = decimal_value * 10 + (c - C_DIGIT_0);
 			i++;
 			c = source.charCodeAt(i);
 		}
@@ -1337,6 +1472,24 @@ function next_octal_bigint(source: string, index: number, i: number, c: number, 
 			continue;
 		}
 		break;
+	}
+	if (c >= C_DIGIT_8 && c <= C_DIGIT_9) {
+		return next_octal_decimal_tail(source, index, i, c, decimal_value);
+	}
+	if (c === C_PERIOD) {
+		i++;
+		c = source.charCodeAt(i);
+		return next_float(source, index, i, c, decimal_value);
+	}
+	if (isExponentPrefix(c)) {
+		i++;
+		c = source.charCodeAt(i);
+		return next_exponent(source, index, i, c, decimal_value);
+	}
+	if (c === C_UNDERSCORE || (c >= C_UPPER_A && c <= C_UPPER_Z) || (c >= C_LOWER_A && c <= C_LOWER_Z)) {
+		if (!isUnsignedSuffix(c) && !isLongSuffix(c)) {
+			return next_invalid_preprocessing_number(source, index, i, c);
+		}
 	}
 	return next_integer(source, index, i, c, value);
 }
@@ -1345,14 +1498,20 @@ function next_integer(source: string, index: number, i: number, c: number, value
 	let unsigned = false;
 	let long = false;
 	let splice_index: number;
+	let suffix_count = 0;
 	while (true) {
 		if (isUnsignedSuffix(c)) {
+			if (unsigned) {
+				return next_invalid_preprocessing_number(source, index, i, c);
+			}
 			unsigned = true;
+			suffix_count++;
 			i++;
 			c = source.charCodeAt(i);
 			while (true) {
 				if (isLongSuffix(c)) {
 					long = true;
+					suffix_count++;
 					i++;
 					c = source.charCodeAt(i);
 				} else if ((splice_index = skip_splice(source, i, c)) !== i) {
@@ -1363,12 +1522,17 @@ function next_integer(source: string, index: number, i: number, c: number, value
 				break;
 			}
 		} else if (isLongSuffix(c)) {
+			if (long) {
+				return next_invalid_preprocessing_number(source, index, i, c);
+			}
 			long = true;
+			suffix_count++;
 			i++;
 			c = source.charCodeAt(i);
 			while (true) {
 				if (isUnsignedSuffix(c)) {
 					unsigned = true;
+					suffix_count++;
 					i++;
 					c = source.charCodeAt(i);
 				} else if ((splice_index = skip_splice(source, i, c)) !== i) {
@@ -1384,6 +1548,12 @@ function next_integer(source: string, index: number, i: number, c: number, value
 			continue;
 		}
 		break;
+	}
+	if (suffix_count > 2) {
+		return next_invalid_preprocessing_number(source, index, i, c);
+	}
+	if (c === C_PERIOD || isIdentifier(c)) {
+		return next_invalid_preprocessing_number(source, index, i, c);
 	}
 	return { type: TK_INTEGER, offset: index, length: i - index, value, unsigned, long };
 }
@@ -1493,14 +1663,6 @@ function next_string(source: string, index: number, i: number, c: number, wide: 
 					c = source.charCodeAt(i);
 					state = ST_ESCAPE;
 					continue state_loop;
-				} else if (c === C_QUESTION && source.startsWith("?/", i + 1)) {
-					if (slice_start !== i) {
-						value += source.substring(slice_start, i);
-					}
-					i += 3;
-					c = source.charCodeAt(i);
-					state = ST_ESCAPE;
-					continue state_loop;
 				} else if (isHighSurrogate(c)) {
 					i++;
 					c = source.charCodeAt(i);
@@ -1511,9 +1673,40 @@ function next_string(source: string, index: number, i: number, c: number, wide: 
 					c = source.charCodeAt(i);
 				} else if (isLowSurrogate(c)) {
 					return { type: TK_NONE, offset: index, length: i - index };
-				} else {
+				} else if (c !== C_QUESTION) {
 					i++;
 					c = source.charCodeAt(i);
+				} else {
+					const trigraph = trigraph_replacement(source, i);
+					if (trigraph === TR_NONE) {
+						i++;
+						c = source.charCodeAt(i);
+						continue;
+					}
+					if (slice_start !== i) {
+						value += source.substring(slice_start, i);
+					}
+					i += 3;
+					c = source.charCodeAt(i);
+					if (trigraph === TR_BACKSLASH) {
+						if (c === C_LINE_FEED) {
+							i++;
+							c = source.charCodeAt(i);
+							slice_start = i;
+							continue;
+						} else if (c === C_CARRIAGE_RETURN) {
+							i++;
+							if (source.charCodeAt(i) === C_LINE_FEED) i++;
+							c = source.charCodeAt(i);
+							slice_start = i;
+							continue;
+						}
+					} else {
+						value += TRIGRAPHS[trigraph];
+						slice_start = i;
+					}
+					state = trigraph === TR_BACKSLASH ? ST_ESCAPE : ST_STRING;
+					continue state_loop;
 				}
 			}
 		case ST_ESCAPE:
@@ -1616,7 +1809,37 @@ function next_string(source: string, index: number, i: number, c: number, wide: 
 					c = source.charCodeAt(i);
 					continue;
 				}
-				break;
+				if (c !== C_QUESTION) {
+					break;
+				}
+				const trigraph = trigraph_replacement(source, i);
+				if (trigraph === TR_NONE) {
+					character = C_QUESTION;
+					i++;
+					c = source.charCodeAt(i);
+					state = ST_END;
+					continue state_loop;
+				}
+				i += 3;
+				c = source.charCodeAt(i);
+				if (trigraph === TR_BACKSLASH) {
+					character = C_BACKSLASH;
+					if (c === C_LINE_FEED) {
+						i++;
+						c = source.charCodeAt(i);
+					} else if (c === C_CARRIAGE_RETURN) {
+						i++;
+						c = source.charCodeAt(i);
+						if (c === C_LINE_FEED) {
+							i++;
+							c = source.charCodeAt(i);
+						}
+					}
+				} else {
+					character = TRIGRAPHS.charCodeAt(trigraph);
+				}
+				state = ST_END;
+				continue state_loop;
 			}
 			return { type: TK_NONE, offset: index, length: i - index };
 		case ST_END:
@@ -1643,13 +1866,11 @@ function next_character(source: string, index: number, i: number, c: number, wid
 	while (true) {
 		switch (state) {
 		case ST_CHAR:
+			if (i >= source.length) {
+				return { type: TK_NONE, offset: index, length: i - index };
+			}
 			if (c === C_BACKSLASH) {
 				i++;
-				c = source.charCodeAt(i);
-				state = ST_ESCAPE;
-				continue state_loop;
-			} else if (c === C_QUESTION && source.startsWith("?/", i + 1)) {
-				i += 3;
 				c = source.charCodeAt(i);
 				state = ST_ESCAPE;
 				continue state_loop;
@@ -1676,10 +1897,36 @@ function next_character(source: string, index: number, i: number, c: number, wid
 				i = splice_index;
 				c = source.charCodeAt(i);
 				continue;
-			} else {
+			} else if (c !== C_QUESTION) {
 				character = c;
 				i++;
 				c = source.charCodeAt(i);
+			} else {
+				const trigraph = trigraph_replacement(source, i);
+				if (trigraph === TR_NONE) {
+					character = C_QUESTION;
+					i++;
+					c = source.charCodeAt(i);
+					state = ST_END;
+					continue state_loop;
+				}
+				i += 3;
+				c = source.charCodeAt(i);
+				if (trigraph === TR_BACKSLASH) {
+					if (c === C_LINE_FEED) {
+						i++;
+						c = source.charCodeAt(i);
+						continue state_loop;
+					} else if (c === C_CARRIAGE_RETURN) {
+						i++;
+						if (source.charCodeAt(i) === C_LINE_FEED) i++;
+						c = source.charCodeAt(i);
+						continue state_loop;
+					}
+					state = ST_ESCAPE;
+					continue state_loop;
+				}
+				character = TRIGRAPHS.charCodeAt(trigraph);
 			}
 			state = ST_END;
 			continue state_loop;
@@ -1783,11 +2030,41 @@ function next_character(source: string, index: number, i: number, c: number, wid
 					c = source.charCodeAt(i);
 					continue;
 				}
-				break;
+				if (c !== C_QUESTION) {
+					break;
+				}
+				const trigraph = trigraph_replacement(source, i);
+				if (trigraph === TR_NONE) {
+					character = C_QUESTION;
+					i++;
+					c = source.charCodeAt(i);
+					state = ST_END;
+					continue state_loop;
+				}
+				i += 3;
+				c = source.charCodeAt(i);
+				if (trigraph === TR_BACKSLASH) {
+					character = C_BACKSLASH;
+					if (c === C_LINE_FEED) {
+						i++;
+						c = source.charCodeAt(i);
+					} else if (c === C_CARRIAGE_RETURN) {
+						i++;
+						if (source.charCodeAt(i) === C_LINE_FEED) i++;
+						c = source.charCodeAt(i);
+					}
+				} else {
+					character = TRIGRAPHS.charCodeAt(trigraph);
+				}
+				state = ST_END;
+				continue state_loop;
 			}
 			return { type: TK_NONE, offset: index, length: i - index };
 		case ST_END:
 			while (true) {
+				if (i >= source.length) {
+					return { type: TK_NONE, offset: index, length: i - index };
+				}
 				if (c === C_SINGLE_QUOTE) {
 					i++;
 					if (characters === null) {
@@ -1814,6 +2091,47 @@ function next_character(source: string, index: number, i: number, c: number, wid
 	}
 }
 
+const TR_NONE = 0;
+const TR_HASH = 1;
+const TR_LEFT_BRACKET = 2;
+const TR_RIGHT_BRACKET = 3;
+const TR_CARET = 4;
+const TR_LEFT_BRACE = 5;
+const TR_RIGHT_BRACE = 6;
+const TR_PIPE = 7;
+const TR_TILDE = 8;
+const TR_BACKSLASH = 9;
+
+const TRIGRAPHS = "?#[]^{}|~\\"
+
+function trigraph_replacement(source: string, i: number): typeof TR_NONE | typeof TR_HASH | typeof TR_LEFT_BRACKET | typeof TR_RIGHT_BRACKET | typeof TR_CARET | typeof TR_LEFT_BRACE | typeof TR_RIGHT_BRACE | typeof TR_PIPE | typeof TR_TILDE | typeof TR_BACKSLASH {
+	if (source.charCodeAt(i) !== C_QUESTION || source.charCodeAt(i + 1) !== C_QUESTION) {
+		return TR_NONE;
+	}
+	switch (source.charCodeAt(i + 2)) {
+	case C_EQUALS:
+		return TR_HASH;
+	case C_LEFT_PAREN:
+		return TR_LEFT_BRACKET;
+	case C_RIGHT_PAREN:
+		return TR_RIGHT_BRACKET;
+	case C_SINGLE_QUOTE:
+		return TR_CARET;
+	case C_LESS_THAN:
+		return TR_LEFT_BRACE;
+	case C_GREATER_THAN:
+		return TR_RIGHT_BRACE;
+	case C_EXCLAMATION:
+		return TR_PIPE;
+	case C_MINUS:
+		return TR_TILDE;
+	case C_SLASH:
+		return TR_BACKSLASH;
+	default:
+		return TR_NONE;
+	}
+}
+
 function skip_splice(source: string, i: number, c: number): number {
 	let skip_index = i;
 	while (true) {
@@ -1832,30 +2150,22 @@ function skip_splice(source: string, i: number, c: number): number {
 				skip_index = i;
 				continue;
 			}
-		} else if (c === C_QUESTION) {
-			i++;
+		} else if (c === C_QUESTION && trigraph_replacement(source, i) === TR_BACKSLASH) {
+			i += 3;
 			c = source.charCodeAt(i);
-			if (c === C_QUESTION) {
+			if (c === C_LINE_FEED) {
 				i++;
+				skip_index = i;
 				c = source.charCodeAt(i);
-				if (c === C_SLASH) {
+				continue;
+			} else if (c === C_CARRIAGE_RETURN) {
+				i++;
+				if (source.charCodeAt(i) === C_LINE_FEED) {
 					i++;
 					c = source.charCodeAt(i);
-					if (c === C_LINE_FEED) {
-						i++;
-						skip_index = i;
-						c = source.charCodeAt(i);
-						continue;
-					} else if (c === C_CARRIAGE_RETURN) {
-						i++;
-						if (source.charCodeAt(i) === C_LINE_FEED) {
-							i++;
-							c = source.charCodeAt(i);
-						}
-						skip_index = i;
-						continue;
-					}
 				}
+				skip_index = i;
+				continue;
 			}
 		}
 		break;
