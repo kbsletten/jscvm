@@ -101,10 +101,11 @@ export const TK_HEADER_NAME = 99;
 
 export const TK_EOF = 9999;
 
-export type SimpleTokenType =
+export type TokenType =
 	| typeof TK_NONE
 	| typeof TK_WHITESPACE
 	| typeof TK_COMMENT
+	| typeof TK_IDENTIFIER
 	| typeof TK_DO
 	| typeof TK_IF
 	| typeof TK_FOR
@@ -112,19 +113,28 @@ export type SimpleTokenType =
 	| typeof TK_AUTO
 	| typeof TK_CASE
 	| typeof TK_CHAR
+	| typeof TK_ELIF
 	| typeof TK_ELSE
 	| typeof TK_ENUM
 	| typeof TK_GOTO
+	| typeof TK_LINE
 	| typeof TK_LONG
 	| typeof TK_VOID
 	| typeof TK_BREAK
 	| typeof TK_CONST
+	| typeof TK_ENDIF
+	| typeof TK_ERROR
 	| typeof TK_FLOAT
+	| typeof TK_IFDEF
 	| typeof TK_SHORT
+	| typeof TK_UNDEF
 	| typeof TK_UNION
 	| typeof TK_WHILE
+	| typeof TK_DEFINE
 	| typeof TK_DOUBLE
 	| typeof TK_EXTERN
+	| typeof TK_IFNDEF
+	| typeof TK_PRAGMA
 	| typeof TK_RETURN
 	| typeof TK_SIGNED
 	| typeof TK_SIZEOF
@@ -132,11 +142,15 @@ export type SimpleTokenType =
 	| typeof TK_STRUCT
 	| typeof TK_SWITCH
 	| typeof TK_DEFAULT
+	| typeof TK_DEFINED
+	| typeof TK_INCLUDE
 	| typeof TK_TYPEDEF
 	| typeof TK_CONTINUE
 	| typeof TK_REGISTER
 	| typeof TK_UNSIGNED
 	| typeof TK_VOLATILE
+	| typeof TK_INTEGER
+	| typeof TK_FLOATING_POINT
 	| typeof TK_QUESTION
 	| typeof TK_STRINGIZE
 	| typeof TK_CONCAT
@@ -180,82 +194,37 @@ export type SimpleTokenType =
 	| typeof TK_BITWISE_OR_ASSIGN
 	| typeof TK_LOGICAL_OR
 	| typeof TK_BITWISE_NOT
+	| typeof TK_CHARACTER
+	| typeof TK_STRING
 	| typeof TK_DIVIDE
 	| typeof TK_DIVIDE_ASSIGN
 	| typeof TK_PERIOD
 	| typeof TK_ARROW
 	| typeof TK_ELLIPSIS
+	| typeof TK_HEADER_NAME
 	| typeof TK_EOF
 ;
 
-export type IdentifierTokenType =
-	| typeof TK_IDENTIFIER
-	| typeof TK_LINE
-	| typeof TK_ELIF
-	| typeof TK_ENDIF
-	| typeof TK_ERROR
-	| typeof TK_IFDEF
-	| typeof TK_UNDEF
-	| typeof TK_DEFINE
-	| typeof TK_IFNDEF
-	| typeof TK_PRAGMA
-	| typeof TK_DEFINED
-	| typeof TK_INCLUDE
-;
+export const FL_LONG = 1;
+export const FL_UNSIGNED = 2;
+export const FL_FLOAT = 4;
+export const FL_WIDE = 8;
+export const FL_LOCAL = 16;
 
-export type Token =
-	|	{
-			type: SimpleTokenType;
-			offset: number;
-			length: number;
-		}
-	|	{
-			type: IdentifierTokenType;
-			offset: number;
-			length: number;
-			id: string;
-		}
-	|	{
-			type: typeof TK_INTEGER;
-			offset: number;
-			length: number;
-			value: number | bigint;
-			long: boolean;
-			unsigned: boolean;
-		}
-	|	{
-			type: typeof TK_FLOATING_POINT;
-			offset: number;
-			length: number;
-			value: number;
-			long: boolean;
-			float: boolean;
-		}
-	|	{
-			type: typeof TK_CHARACTER;
-			offset: number;
-			length: number;
-			character: number;
-			characters: number[] | null;
-			wide: boolean;
-		}
-	|	{
-			type: typeof TK_STRING;
-			offset: number;
-			length: number;
-			value: string;
-			wide: boolean;
-		}
-	|	{
-			type: typeof TK_HEADER_NAME;
-			offset: number;
-			length: number;
-			value: string;
-			local: boolean;
-		}
-;
-
-export type TokenType = Token["type"];
+export interface Token  {
+	type: TokenType;
+	offset: number;
+	length: number;
+	flags: number;
+	/* id, string value */
+	svalue: string;
+	/* integer value, < MAX_SAFE_INTEGER */
+	ivalue: number;
+	/* long integer value */
+	lvalue: bigint;
+	/* floating point value */
+	fvalue: number;
+}
 
 // Control characters
 const C_NUL = 0x00;
@@ -476,10 +445,10 @@ export function next(source: string, index: number): Token {
 		{
 		case C_NUL:
 			if (i === source.length) {
-				return { type: TK_EOF, offset: index, length: i - index };
+				return simple_token(TK_EOF, index, i - index);
 			}
 			i++;
-			return { type: TK_NONE, offset: index, length: i - index };
+			return simple_token(TK_NONE, index, i - index);
 		case C_SOH:
 		case C_STX:
 		case C_ETX:
@@ -490,7 +459,7 @@ export function next(source: string, index: number): Token {
 		case C_SOH:
 		case C_BACKSPACE:
 			i++;
-			return { type: TK_NONE, offset: index, length: i - index };
+			return simple_token(TK_NONE, index, i - index);
 		case C_TAB:
 		case C_LINE_FEED:
 		case C_VERTICAL_TAB:
@@ -518,7 +487,7 @@ export function next(source: string, index: number): Token {
 		case C_RS:
 		case C_US:
 			i++;
-			return { type: TK_NONE, offset: index, length: i - index };
+			return simple_token(TK_NONE, index, i - index);
 		case C_SPACE:
 			i++;
 			c = source.charCodeAt(i);
@@ -529,7 +498,7 @@ export function next(source: string, index: number): Token {
 			while (true) {
 				if (c == C_EQUALS) {
 					i++;
-					return { type: TK_NOT_EQUAL, offset: index, length: i - index };
+					return simple_token(TK_NOT_EQUAL, index, i - index);
 				}
 				if ((splice_index = skip_splice(source, i, c)) !== i) {
 					i = splice_index;
@@ -538,7 +507,7 @@ export function next(source: string, index: number): Token {
 				}
 				break;
 			}
-			return { type: TK_LOGICAL_NOT, offset: index, length: i - index };
+			return simple_token(TK_LOGICAL_NOT, index, i - index);
 		case C_DOUBLE_QUOTE:
 			i++;
 			c = source.charCodeAt(i);
@@ -549,14 +518,14 @@ export function next(source: string, index: number): Token {
 			return next_hash(source, index, i, c);
 		case C_DOLLAR:
 			i++;
-			return { type: TK_NONE, offset: index, length: i - index };
+			return simple_token(TK_NONE, index, i - index);
 		case C_PERCENT:
 			i++;
 			c = source.charCodeAt(i);
 			while (true) {
 				if (c === C_EQUALS) {
 					i++;
-					return { type: TK_MODULO_ASSIGN, offset: index, length: i - index };
+					return simple_token(TK_MODULO_ASSIGN, index, i - index);
 				}
 				if ((splice_index = skip_splice(source, i, c)) !== i) {
 					i = splice_index;
@@ -565,17 +534,17 @@ export function next(source: string, index: number): Token {
 				}
 				break;
 			}
-			return { type: TK_MODULO, offset: index, length: i - index };
+			return simple_token(TK_MODULO, index, i - index);
 		case C_AMPERSAND:
 			i++;
 			c = source.charCodeAt(i);
 			while (true) {
 				if (c === C_EQUALS) {
 					i++;
-					return { type: TK_BITWISE_AND_ASSIGN, offset: index, length: i - index };
+					return simple_token(TK_BITWISE_AND_ASSIGN, index, i - index);
 				} else if (c === C_AMPERSAND) {
 					i++;
-					return { type: TK_LOGICAL_AND, offset: index, length: i - index };
+					return simple_token(TK_LOGICAL_AND, index, i - index);
 				}
 				if ((splice_index = skip_splice(source, i, c)) !== i) {
 					i = splice_index;
@@ -584,24 +553,24 @@ export function next(source: string, index: number): Token {
 				}
 				break;
 			}
-			return { type: TK_AMPERSAND, offset: index, length: i - index };
+			return simple_token(TK_AMPERSAND, index, i - index);
 		case C_SINGLE_QUOTE:
 			i++;
 			c = source.charCodeAt(i);
 			return next_character(source, index, i, c, false);
 		case C_LEFT_PAREN:
 			i++;
-			return { type: TK_LEFT_PAREN, offset: index, length: i - index };
+			return simple_token(TK_LEFT_PAREN, index, i - index);
 		case C_RIGHT_PAREN:
 			i++;
-			return { type: TK_RIGHT_PAREN, offset: index, length: i - index };
+			return simple_token(TK_RIGHT_PAREN, index, i - index);
 		case C_ASTERISK:
 			i++;
 			c = source.charCodeAt(i);
 			while (true) {
 				if (c === C_EQUALS) {
 					i++;
-					return { type: TK_MULTIPLY_ASSIGN, offset: index, length: i - index };
+					return simple_token(TK_MULTIPLY_ASSIGN, index, i - index);
 				}
 				if ((splice_index = skip_splice(source, i, c)) !== i) {
 					i = splice_index;
@@ -610,17 +579,17 @@ export function next(source: string, index: number): Token {
 				}
 				break;
 			}
-			return { type: TK_ASTERISK, offset: index, length: i - index };
+			return simple_token(TK_ASTERISK, index, i - index);
 		case C_PLUS:
 			i++;
 			c = source.charCodeAt(i);
 			while (true) {
 				if (c === C_EQUALS) {
 					i++;
-					return { type: TK_PLUS_ASSIGN, offset: index, length: i - index };
+					return simple_token(TK_PLUS_ASSIGN, index, i - index);
 				} else if (c === C_PLUS) {
 					i++;
-					return { type: TK_INCREMENT, offset: index, length: i - index };
+					return simple_token(TK_INCREMENT, index, i - index);
 				}
 				if ((splice_index = skip_splice(source, i, c)) !== i) {
 					i = splice_index;
@@ -629,23 +598,23 @@ export function next(source: string, index: number): Token {
 				}
 				break;
 			}
-			return { type: TK_PLUS, offset: index, length: i - index };
+			return simple_token(TK_PLUS, index, i - index);
 		case C_COMMA:
 			i++;
-			return { type: TK_COMMA, offset: index, length: i - index };
+			return simple_token(TK_COMMA, index, i - index);
 		case C_MINUS:
 			i++;
 			c = source.charCodeAt(i);
 			while (true) {
 				if (c === C_EQUALS) {
 					i++;
-					return { type: TK_MINUS_ASSIGN, offset: index, length: i - index };
+					return simple_token(TK_MINUS_ASSIGN, index, i - index);
 				} else if (c === C_MINUS) {
 					i++;
-					return { type: TK_DECREMENT, offset: index, length: i - index };
+					return simple_token(TK_DECREMENT, index, i - index);
 				} else if (c === C_GREATER_THAN) {
 					i++;
-					return { type: TK_ARROW, offset: index, length: i - index };
+					return simple_token(TK_ARROW, index, i - index);
 				}
 				if ((splice_index = skip_splice(source, i, c)) !== i) {
 					i = splice_index;
@@ -654,7 +623,7 @@ export function next(source: string, index: number): Token {
 				}
 				break;
 			}
-			return { type: TK_MINUS, offset: index, length: i - index };
+			return simple_token(TK_MINUS, index, i - index);
 		case C_PERIOD:
 			i++;
 			c = source.charCodeAt(i);
@@ -675,15 +644,15 @@ export function next(source: string, index: number): Token {
 						}
 						if (c === C_PERIOD) {
 							i++;
-							return { type: TK_ELLIPSIS, offset: index, length: i - index };
+							return simple_token(TK_ELLIPSIS, index, i - index);
 						}
 						break;
 					}
-					return { type: TK_PERIOD, offset: index, length: 1 };
+					return simple_token(TK_PERIOD, index, 1);
 				}
 				break;
 			}
-			return { type: TK_PERIOD, offset: index, length: i - index };
+			return simple_token(TK_PERIOD, index, i - index);
 		case C_SLASH:
 			i++;
 			c = source.charCodeAt(i);
@@ -694,7 +663,7 @@ export function next(source: string, index: number): Token {
 					return next_comment(source, index, i, c);
 				} else if (c === C_EQUALS) {
 					i++;
-					return { type: TK_DIVIDE_ASSIGN, offset: index, length: i - index };
+					return simple_token(TK_DIVIDE_ASSIGN, index, i - index);
 				}
 				if ((splice_index = skip_splice(source, i, c)) !== i) {
 					i = splice_index;
@@ -703,7 +672,7 @@ export function next(source: string, index: number): Token {
 				}
 				break;
 			}
-			return { type: TK_DIVIDE, offset: index, length: i - index };
+			return simple_token(TK_DIVIDE, index, i - index);
 		case C_DIGIT_0:
 			i++;
 			c = source.charCodeAt(i);
@@ -723,10 +692,10 @@ export function next(source: string, index: number): Token {
 			return next_decimal(source, index, i, c, value);
 		case C_COLON:
 			i++;
-			return { type: TK_COLON, offset: index, length: i - index };
+			return simple_token(TK_COLON, index, i - index);
 		case C_SEMICOLON:
 			i++;
-			return { type: TK_SEMICOLON, offset: index, length: i - index };
+			return simple_token(TK_SEMICOLON, index, i - index);
 		case C_LESS_THAN:
 			i++;
 			c = source.charCodeAt(i);
@@ -738,7 +707,7 @@ export function next(source: string, index: number): Token {
 						if (c === C_EQUALS) {
 							i++;
 							c = source.charCodeAt(i);
-							return { type: TK_LEFT_SHIFT_ASSIGN, offset: index, length: i - index };
+							return simple_token(TK_LEFT_SHIFT_ASSIGN, index, i - index);
 						}
 						if ((splice_index = skip_splice(source, i, c)) !== i) {
 							i = splice_index;
@@ -747,11 +716,11 @@ export function next(source: string, index: number): Token {
 						}
 						break;
 					}
-					return { type: TK_LEFT_SHIFT, offset: index, length: i - index };
+					return simple_token(TK_LEFT_SHIFT, index, i - index);
 				} else if (c === C_EQUALS) {
 					i++;
 					c = source.charCodeAt(i);
-					return { type: TK_LESS_THAN_OR_EQUAL, offset: index, length: i - index };
+					return simple_token(TK_LESS_THAN_OR_EQUAL, index, i - index);
 				}
 				if ((splice_index = skip_splice(source, i, c)) !== i) {
 					i = splice_index;
@@ -760,7 +729,7 @@ export function next(source: string, index: number): Token {
 				}
 				break;
 			}
-			return { type: TK_LESS_THAN, offset: index, length: i - index };
+			return simple_token(TK_LESS_THAN, index, i - index);
 		case C_EQUALS:
 			i++;
 			c = source.charCodeAt(i);
@@ -768,7 +737,7 @@ export function next(source: string, index: number): Token {
 				if (c === C_EQUALS) {
 					i++;
 					c = source.charCodeAt(i);
-					return { type: TK_EQUALS, offset: index, length: i - index };
+					return simple_token(TK_EQUALS, index, i - index);
 				}
 				if ((splice_index = skip_splice(source, i, c)) !== i) {
 					i = splice_index;
@@ -777,7 +746,7 @@ export function next(source: string, index: number): Token {
 				}
 				break;
 			}
-			return { type: TK_ASSIGN, offset: index, length: i - index };
+			return simple_token(TK_ASSIGN, index, i - index);
 		case C_GREATER_THAN:
 			i++;
 			c = source.charCodeAt(i);
@@ -789,7 +758,7 @@ export function next(source: string, index: number): Token {
 						if (c === C_EQUALS) {
 							i++;
 							c = source.charCodeAt(i);
-							return { type: TK_RIGHT_SHIFT_ASSIGN, offset: index, length: i - index };
+							return simple_token(TK_RIGHT_SHIFT_ASSIGN, index, i - index);
 						}
 						if ((splice_index = skip_splice(source, i, c)) !== i) {
 							i = splice_index;
@@ -798,11 +767,11 @@ export function next(source: string, index: number): Token {
 						}
 						break;
 					}
-					return { type: TK_RIGHT_SHIFT, offset: index, length: i - index };
+					return simple_token(TK_RIGHT_SHIFT, index, i - index);
 				} else if (c === C_EQUALS) {
 					i++;
 					c = source.charCodeAt(i);
-					return { type: TK_GREATER_THAN_OR_EQUAL, offset: index, length: i - index };
+					return simple_token(TK_GREATER_THAN_OR_EQUAL, index, i - index);
 				}
 				if ((splice_index = skip_splice(source, i, c)) !== i) {
 					i = splice_index;
@@ -811,7 +780,7 @@ export function next(source: string, index: number): Token {
 				}
 				break;
 			}
-			return { type: TK_GREATER_THAN, offset: index, length: i - index };
+			return simple_token(TK_GREATER_THAN, index, i - index);
 		case C_QUESTION:
 			switch (trigraph_replacement(source, i)) {
 			case TR_HASH:
@@ -821,11 +790,11 @@ export function next(source: string, index: number): Token {
 			case TR_LEFT_BRACKET:
 				i += 3;
 				c = source.charCodeAt(i);
-				return { type: TK_LEFT_BRACKET, offset: index, length: i - index };
+				return simple_token(TK_LEFT_BRACKET, index, i - index);
 			case TR_RIGHT_BRACKET:
 				i += 3;
 				c = source.charCodeAt(i);
-				return { type: TK_RIGHT_BRACKET, offset: index, length: i - index };
+				return simple_token(TK_RIGHT_BRACKET, index, i - index);
 			case TR_CARET:
 				i += 3;
 				c = source.charCodeAt(i);
@@ -833,11 +802,11 @@ export function next(source: string, index: number): Token {
 			case TR_LEFT_BRACE:
 				i += 3;
 				c = source.charCodeAt(i);
-				return { type: TK_LEFT_BRACE, offset: index, length: i - index };
+				return simple_token(TK_LEFT_BRACE, index, i - index);
 			case TR_RIGHT_BRACE:
 				i += 3;
 				c = source.charCodeAt(i);
-				return { type: TK_RIGHT_BRACE, offset: index, length: i - index };
+				return simple_token(TK_RIGHT_BRACE, index, i - index);
 			case TR_PIPE:
 				i += 3;
 				c = source.charCodeAt(i);
@@ -845,7 +814,7 @@ export function next(source: string, index: number): Token {
 			case TR_TILDE:
 				i += 3;
 				c = source.charCodeAt(i);
-				return { type: TK_BITWISE_NOT, offset: index, length: i - index };
+				return simple_token(TK_BITWISE_NOT, index, i - index);
 			case TR_BACKSLASH:
 				i += 3;
 				c = source.charCodeAt(i);
@@ -862,12 +831,12 @@ export function next(source: string, index: number): Token {
 					}
 					continue main;
 				}
-				return { type: TK_NONE, offset: index, length: i - index };
+				return simple_token(TK_NONE, index, i - index);
 			}
-			return { type: TK_QUESTION, offset: index, length: 1 };
+			return simple_token(TK_QUESTION, index, 1);
 		case C_AT:
 			i++;
-			return { type: TK_NONE, offset: index, length: i - index };
+			return simple_token(TK_NONE, index, i - index);
 		case C_UPPER_A:
 		case C_UPPER_B:
 		case C_UPPER_C:
@@ -922,7 +891,7 @@ export function next(source: string, index: number): Token {
 			return next_identifier(source, index, i, c);
 		case C_LEFT_BRACKET:
 			i++;
-			return { type: TK_LEFT_BRACKET, offset: index, length: i - index };
+			return simple_token(TK_LEFT_BRACKET, index, i - index);
 		case C_BACKSLASH:
 			if ((splice_index = skip_splice(source, i, c)) !== i) {
 				i = splice_index;
@@ -930,10 +899,10 @@ export function next(source: string, index: number): Token {
 				continue;
 			}
 			i++;
-			return { type: TK_NONE, offset: index, length: i - index };
+			return simple_token(TK_NONE, index, i - index);
 		case C_RIGHT_BRACKET:
 			i++;
-			return { type: TK_RIGHT_BRACKET, offset: index, length: i - index };
+			return simple_token(TK_RIGHT_BRACKET, index, i - index);
 		case C_CARET:
 			i++;
 			c = source.charCodeAt(i);
@@ -944,7 +913,7 @@ export function next(source: string, index: number): Token {
 			return next_identifier(source, index, i, c);
 		case C_BACKTICK:
 			i++;
-			return { type: TK_NONE, offset: index, length: i - index };
+			return simple_token(TK_NONE, index, i - index);
 		case C_LOWER_A:
 		case C_LOWER_B:
 		case C_LOWER_C:
@@ -976,21 +945,21 @@ export function next(source: string, index: number): Token {
 			return next_identifier(source, index, i, c);
 		case C_LEFT_BRACE:
 			i++;
-			return { type: TK_LEFT_BRACE, offset: index, length: i - index };
+			return simple_token(TK_LEFT_BRACE, index, i - index);
 		case C_PIPE:
 			i++;
 			c = source.charCodeAt(i);
 			return next_pipe(source, index, i, c);
 		case C_RIGHT_BRACE:
 			i++;
-			return { type: TK_RIGHT_BRACE, offset: index, length: i - index };
+			return simple_token(TK_RIGHT_BRACE, index, i - index);
 		case C_TILDE:
 			i++;
-			return { type: TK_BITWISE_NOT, offset: index, length: i - index };
+			return simple_token(TK_BITWISE_NOT, index, i - index);
 		case C_DEL:
 		case C_ERR:
 			i++;
-			return { type: TK_NONE, offset: index, length: i - index };
+			return simple_token(TK_NONE, index, i - index);
 		}
 	}
 }
@@ -1027,21 +996,15 @@ function next_header_name(source: string, index: number, i: number, c: number, c
 
 	while (true) {
 		if (i >= source.length) {
-			return { type: TK_NONE, offset: index, length: i - index };
+			return simple_token(TK_NONE, index, i - index);
 		}
 		if (c === closing_delimiter) {
 			value += source.slice(slice_start, i);
-			return {
-				type: TK_HEADER_NAME,
-				offset: index,
-				length: i + 1 - index,
-				value,
-				local: closing_delimiter === C_DOUBLE_QUOTE,
-			};
+			return string_token(TK_HEADER_NAME, index, i + 1 - index, closing_delimiter === C_DOUBLE_QUOTE ? FL_LOCAL : 0, value);
 		}
 		if (c === C_CARRIAGE_RETURN || c === C_LINE_FEED) {
 			i++;
-			return { type: TK_NONE, offset: index, length: i - index };
+			return simple_token(TK_NONE, index, i - index);
 		}
 		if ((splice_index = skip_splice(source, i, c)) !== i) {
 			value += source.slice(slice_start, i);
@@ -1077,7 +1040,7 @@ function next_whitespace(source: string, index: number, i: number, c: number): T
 			c = source.charCodeAt(i);
 			continue;
 		}
-		return { type: TK_WHITESPACE, offset: index, length: i - index };
+		return simple_token(TK_WHITESPACE, index, i - index);
 	}
 }
 
@@ -1085,7 +1048,7 @@ function next_comment(source: string, index: number, i: number, c: number): Toke
 	let splice_index: number;
 	while (true) {
 		if (i >= source.length) {
-			return { type: TK_NONE, offset: index, length: i - index };
+			return simple_token(TK_NONE, index, i - index);
 		}
 		if (c === C_ASTERISK) {
 			i++;
@@ -1096,10 +1059,10 @@ function next_comment(source: string, index: number, i: number, c: number): Toke
 			}
 			if (c === C_SLASH) {
 				i++;
-				return { type: TK_COMMENT, offset: index, length: i - index };
+				return simple_token(TK_COMMENT, index, i - index);
 			}
 			if (i >= source.length) {
-				return { type: TK_NONE, offset: index, length: i - index };
+				return simple_token(TK_NONE, index, i - index);
 			}
 		} else {
 			i++;
@@ -1129,70 +1092,70 @@ function next_identifier(source: string, index: number, i: number, c: number): T
 		}
 		if (slices) {
 			const id = slices.map(([start, end]) => source.slice(start, end)).join('') + source.slice(last_slice_start, i);	
-			return identify_keyword(id, 0, id.length, index, i) ?? { type: TK_IDENTIFIER, offset: index, length: i - index, id };
+			return identify_keyword(id, 0, id.length, index, i) ?? string_token(TK_IDENTIFIER, index, i - index, 0, id);
 		}
-		return identify_keyword(source, index, i - index, index, i) ?? { type: TK_IDENTIFIER, offset: index, length: i - index, id: source.slice(index, i) };
+		return identify_keyword(source, index, i - index, index, i) ?? string_token(TK_IDENTIFIER, index, i - index, 0, source.slice(index, i));
 	}
 }
 
 function identify_keyword(source: string, source_index: number, source_length: number, index: number, i: number): Token | null {
 	switch (source_length) {
 	case 2:
-		if (source.startsWith("do", source_index)) return { type: TK_DO, offset: index, length: i - index };
-		if (source.startsWith("if", source_index)) return { type: TK_IF, offset: index, length: i - index };
+		if (source.startsWith("do", source_index)) return simple_token(TK_DO, index, i - index);
+		if (source.startsWith("if", source_index)) return simple_token(TK_IF, index, i - index);
 		break;
 	case 3:
-		if (source.startsWith("for", source_index)) return { type: TK_FOR, offset: index, length: i - index };
-		if (source.startsWith("int", source_index)) return { type: TK_INT, offset: index, length: i - index };
+		if (source.startsWith("for", source_index)) return simple_token(TK_FOR, index, i - index);
+		if (source.startsWith("int", source_index)) return simple_token(TK_INT, index, i - index);
 		break;
 	case 4:
-		if (source.startsWith("auto", source_index)) return { type: TK_AUTO, offset: index, length: i - index };
-		if (source.startsWith("case", source_index)) return { type: TK_CASE, offset: index, length: i - index };
-		if (source.startsWith("char", source_index)) return { type: TK_CHAR, offset: index, length: i - index };
-		if (source.startsWith("elif", source_index)) return { type: TK_ELIF, offset: index, length: i - index, id: "elif" };
-		if (source.startsWith("else", source_index)) return { type: TK_ELSE, offset: index, length: i - index };
-		if (source.startsWith("enum", source_index)) return { type: TK_ENUM, offset: index, length: i - index };
-		if (source.startsWith("goto", source_index)) return { type: TK_GOTO, offset: index, length: i - index };
-		if (source.startsWith("line", source_index)) return { type: TK_LINE, offset: index, length: i - index, id: "line" };
-		if (source.startsWith("long", source_index)) return { type: TK_LONG, offset: index, length: i - index };
-		if (source.startsWith("void", source_index)) return { type: TK_VOID, offset: index, length: i - index };
+		if (source.startsWith("auto", source_index)) return simple_token(TK_AUTO, index, i - index);
+		if (source.startsWith("case", source_index)) return simple_token(TK_CASE, index, i - index);
+		if (source.startsWith("char", source_index)) return simple_token(TK_CHAR, index, i - index);
+		if (source.startsWith("elif", source_index)) return string_token(TK_ELIF, index, i - index, 0, "elif");
+		if (source.startsWith("else", source_index)) return simple_token(TK_ELSE, index, i - index);
+		if (source.startsWith("enum", source_index)) return simple_token(TK_ENUM, index, i - index);
+		if (source.startsWith("goto", source_index)) return simple_token(TK_GOTO, index, i - index);
+		if (source.startsWith("line", source_index)) return string_token(TK_LINE, index, i - index, 0, "line");
+		if (source.startsWith("long", source_index)) return simple_token(TK_LONG, index, i - index);
+		if (source.startsWith("void", source_index)) return simple_token(TK_VOID, index, i - index);
 		break;
 	case 5:
-		if (source.startsWith("break", source_index)) return { type: TK_BREAK, offset: index, length: i - index };
-		if (source.startsWith("const", source_index)) return { type: TK_CONST, offset: index, length: i - index };
-		if (source.startsWith("endif", source_index)) return { type: TK_ENDIF, offset: index, length: i - index, id: "endif" };
-		if (source.startsWith("error", source_index)) return { type: TK_ERROR, offset: index, length: i - index, id: "error" };
-		if (source.startsWith("float", source_index)) return { type: TK_FLOAT, offset: index, length: i - index };
-		if (source.startsWith("ifdef", source_index)) return { type: TK_IFDEF, offset: index, length: i - index, id: "ifdef" };
-		if (source.startsWith("short", source_index)) return { type: TK_SHORT, offset: index, length: i - index };
-		if (source.startsWith("undef", source_index)) return { type: TK_UNDEF, offset: index, length: i - index, id: "undef" };
-		if (source.startsWith("union", source_index)) return { type: TK_UNION, offset: index, length: i - index };
-		if (source.startsWith("while", source_index)) return { type: TK_WHILE, offset: index, length: i - index };
+		if (source.startsWith("break", source_index)) return simple_token(TK_BREAK, index, i - index);
+		if (source.startsWith("const", source_index)) return simple_token(TK_CONST, index, i - index);
+		if (source.startsWith("endif", source_index)) return string_token(TK_ENDIF, index, i - index, 0, "endif");
+		if (source.startsWith("error", source_index)) return string_token(TK_ERROR, index, i - index, 0, "error");
+		if (source.startsWith("float", source_index)) return simple_token(TK_FLOAT, index, i - index);
+		if (source.startsWith("ifdef", source_index)) return string_token(TK_IFDEF, index, i - index, 0, "ifdef");
+		if (source.startsWith("short", source_index)) return simple_token(TK_SHORT, index, i - index);
+		if (source.startsWith("undef", source_index)) return string_token(TK_UNDEF, index, i - index, 0, "undef");
+		if (source.startsWith("union", source_index)) return simple_token(TK_UNION, index, i - index);
+		if (source.startsWith("while", source_index)) return simple_token(TK_WHILE, index, i - index);
 		break;
 	case 6:
-		if (source.startsWith("define", source_index)) return { type: TK_DEFINE, offset: index, length: i - index, id: "define" };
-		if (source.startsWith("double", source_index)) return { type: TK_DOUBLE, offset: index, length: i - index };
-		if (source.startsWith("extern", source_index)) return { type: TK_EXTERN, offset: index, length: i - index };
-		if (source.startsWith("ifndef", source_index)) return { type: TK_IFNDEF, offset: index, length: i - index, id: "ifndef" };
-		if (source.startsWith("pragma", source_index)) return { type: TK_PRAGMA, offset: index, length: i - index, id: "pragma" };
-		if (source.startsWith("return", source_index)) return { type: TK_RETURN, offset: index, length: i - index };
-		if (source.startsWith("signed", source_index)) return { type: TK_SIGNED, offset: index, length: i - index };
-		if (source.startsWith("sizeof", source_index)) return { type: TK_SIZEOF, offset: index, length: i - index };
-		if (source.startsWith("static", source_index)) return { type: TK_STATIC, offset: index, length: i - index };
-		if (source.startsWith("struct", source_index)) return { type: TK_STRUCT, offset: index, length: i - index };
-		if (source.startsWith("switch", source_index)) return { type: TK_SWITCH, offset: index, length: i - index };
+		if (source.startsWith("define", source_index)) return string_token(TK_DEFINE, index, i - index, 0, "define");
+		if (source.startsWith("double", source_index)) return simple_token(TK_DOUBLE, index, i - index);
+		if (source.startsWith("extern", source_index)) return simple_token(TK_EXTERN, index, i - index);
+		if (source.startsWith("ifndef", source_index)) return string_token(TK_IFNDEF, index, i - index, 0, "ifndef");
+		if (source.startsWith("pragma", source_index)) return string_token(TK_PRAGMA, index, i - index, 0, "pragma");
+		if (source.startsWith("return", source_index)) return simple_token(TK_RETURN, index, i - index);
+		if (source.startsWith("signed", source_index)) return simple_token(TK_SIGNED, index, i - index);
+		if (source.startsWith("sizeof", source_index)) return simple_token(TK_SIZEOF, index, i - index);
+		if (source.startsWith("static", source_index)) return simple_token(TK_STATIC, index, i - index);
+		if (source.startsWith("struct", source_index)) return simple_token(TK_STRUCT, index, i - index);
+		if (source.startsWith("switch", source_index)) return simple_token(TK_SWITCH, index, i - index);
 		break;
 	case 7:
-		if (source.startsWith("default", source_index)) return { type: TK_DEFAULT, offset: index, length: i - index };
-		if (source.startsWith("defined", source_index)) return { type: TK_DEFINED, offset: index, length: i - index, id: "defined" };
-		if (source.startsWith("include", source_index)) return { type: TK_INCLUDE, offset: index, length: i - index, id: "include" };
-		if (source.startsWith("typedef", source_index)) return { type: TK_TYPEDEF, offset: index, length: i - index };
+		if (source.startsWith("default", source_index)) return simple_token(TK_DEFAULT, index, i - index);
+		if (source.startsWith("defined", source_index)) return string_token(TK_DEFINED, index, i - index, 0, "defined");
+		if (source.startsWith("include", source_index)) return string_token(TK_INCLUDE, index, i - index, 0, "include");
+		if (source.startsWith("typedef", source_index)) return simple_token(TK_TYPEDEF, index, i - index);
 		break;
 	case 8:
-		if (source.startsWith("continue", source_index)) return { type: TK_CONTINUE, offset: index, length: i - index };
-		if (source.startsWith("register", source_index)) return { type: TK_REGISTER, offset: index, length: i - index };
-		if (source.startsWith("unsigned", source_index)) return { type: TK_UNSIGNED, offset: index, length: i - index };
-		if (source.startsWith("volatile", source_index)) return { type: TK_VOLATILE, offset: index, length: i - index };
+		if (source.startsWith("continue", source_index)) return simple_token(TK_CONTINUE, index, i - index);
+		if (source.startsWith("register", source_index)) return simple_token(TK_REGISTER, index, i - index);
+		if (source.startsWith("unsigned", source_index)) return simple_token(TK_UNSIGNED, index, i - index);
+		if (source.startsWith("volatile", source_index)) return simple_token(TK_VOLATILE, index, i - index);
 		break;
 	}
 	return null;
@@ -1323,7 +1286,7 @@ function next_invalid_preprocessing_number(source: string, index: number, i: num
 		}
 		break;
 	}
-	return { type: TK_NONE, offset: index, length: i - index };
+	return simple_token(TK_NONE, index, i - index);
 }
 
 function next_float(source: string, index: number, i: number, c: number, value: number): Token {
@@ -1425,7 +1388,7 @@ function next_float_suffix(source: string, index: number, i: number, c: number, 
 	if (c === C_PERIOD || c === C_UNDERSCORE || (c >= C_UPPER_A && c <= C_UPPER_Z) || (c >= C_LOWER_A && c <= C_LOWER_Z)) {
 		return next_invalid_preprocessing_number(source, index, i, c);
 	}
-	return { type: TK_FLOATING_POINT, offset: index, length: i - index, value, float, long };
+	return floating_token(index, i - index, (float ? FL_FLOAT : 0) | (long ? FL_LONG : 0), value);
 }
 
 function next_hexadecimal(source: string, index: number, i: number, c: number): Token {
@@ -1633,7 +1596,7 @@ function next_integer(source: string, index: number, i: number, c: number, value
 	if (c === C_PERIOD || isIdentifier(c)) {
 		return next_invalid_preprocessing_number(source, index, i, c);
 	}
-	return { type: TK_INTEGER, offset: index, length: i - index, value, unsigned, long };
+	return integer_token(index, i - index, (unsigned ? FL_UNSIGNED : 0) | (long ? FL_LONG : 0), typeof value === "number" ? value : 0, typeof value === "bigint" ? value : 0n);
 }
 
 function next_hash(source: string, index: number, i: number, c: number): Token {
@@ -1641,10 +1604,10 @@ function next_hash(source: string, index: number, i: number, c: number): Token {
 	while (true) {
 		if (c === C_HASH) {
 			i++;
-			return { type: TK_CONCAT, offset: index, length: i - index };
+			return simple_token(TK_CONCAT, index, i - index);
 		} else if (source.startsWith("??=", i)) {
 			i += 3;
-			return { type: TK_CONCAT, offset: index, length: i - index };
+			return simple_token(TK_CONCAT, index, i - index);
 		}
 		if ((splice_index = skip_splice(source, i, c)) !== i) {
 			i = splice_index;
@@ -1653,7 +1616,7 @@ function next_hash(source: string, index: number, i: number, c: number): Token {
 		}
 		break;
 	}
-	return { type: TK_STRINGIZE, offset: index, length: i - index };
+	return simple_token(TK_STRINGIZE, index, i - index);
 }
 
 function next_xor(source: string, index: number, i: number, c: number): Token {
@@ -1662,7 +1625,7 @@ function next_xor(source: string, index: number, i: number, c: number): Token {
 		if (c === C_EQUALS) {
 			i++;
 			c = source.charCodeAt(i);
-			return { type: TK_XOR_ASSIGN, offset: index, length: i - index };
+			return simple_token(TK_XOR_ASSIGN, index, i - index);
 		}
 		if ((splice_index = skip_splice(source, i, c)) !== i) {
 			i = splice_index;
@@ -1671,7 +1634,7 @@ function next_xor(source: string, index: number, i: number, c: number): Token {
 		}
 		break;
 	}
-	return { type: TK_XOR, offset: index, length: i - index };
+	return simple_token(TK_XOR, index, i - index);
 }
 
 function next_pipe(source: string, index: number, i: number, c: number): Token {
@@ -1680,14 +1643,14 @@ function next_pipe(source: string, index: number, i: number, c: number): Token {
 		if (c === C_PIPE) {
 			i++;
 			c = source.charCodeAt(i);
-			return { type: TK_LOGICAL_OR, offset: index, length: i - index };
+			return simple_token(TK_LOGICAL_OR, index, i - index);
 		} else if (source.startsWith("??!", i)) {
 			i += 3;
-			return { type: TK_LOGICAL_OR, offset: index, length: i - index };
+			return simple_token(TK_LOGICAL_OR, index, i - index);
 		} else if (c === C_EQUALS) {
 			i++;
 			c = source.charCodeAt(i);
-			return { type: TK_BITWISE_OR_ASSIGN, offset: index, length: i - index };
+			return simple_token(TK_BITWISE_OR_ASSIGN, index, i - index);
 		}
 		if ((splice_index = skip_splice(source, i, c)) !== i) {
 			i = splice_index;
@@ -1696,7 +1659,7 @@ function next_pipe(source: string, index: number, i: number, c: number): Token {
 		}
 		break;
 	}
-	return { type: TK_BITWISE_OR, offset: index, length: i - index };
+	return simple_token(TK_BITWISE_OR, index, i - index);
 }
 
 function next_string(source: string, index: number, i: number, c: number, wide: boolean): Token {
@@ -1716,16 +1679,16 @@ function next_string(source: string, index: number, i: number, c: number, wide: 
 		case ST_STRING:
 			while (true) {
 				if (i >= source.length) {
-					return { type: TK_NONE, offset: index, length: i - index };
+					return simple_token(TK_NONE, index, i - index);
 				} else if (c === C_DOUBLE_QUOTE) {
 					if (slice_start !== i) {
 						value += source.substring(slice_start, i);
 					}
 					i++;
-					return { type: TK_STRING, offset: index, length: i - index, value: value, wide: wide };
+					return string_token(TK_STRING, index, i - index, (wide ? FL_WIDE : 0), value);
 				} else if (c === C_CARRIAGE_RETURN || c === C_LINE_FEED) {
 					i++;
-					return { type: TK_NONE, offset: index, length: i - index };
+					return simple_token(TK_NONE, index, i - index);
 				} else if ((splice_index = skip_splice(source, i, c)) !== i) {
 					if (slice_start !== i) {
 						value += source.substring(slice_start, i);
@@ -1745,12 +1708,12 @@ function next_string(source: string, index: number, i: number, c: number, wide: 
 					i++;
 					c = source.charCodeAt(i);
 					if (!isLowSurrogate(c)) {
-						return { type: TK_NONE, offset: index, length: i - index };
+						return simple_token(TK_NONE, index, i - index);
 					}
 					i++;
 					c = source.charCodeAt(i);
 				} else if (isLowSurrogate(c)) {
-					return { type: TK_NONE, offset: index, length: i - index };
+					return simple_token(TK_NONE, index, i - index);
 				} else if (c !== C_QUESTION) {
 					i++;
 					c = source.charCodeAt(i);
@@ -1829,7 +1792,7 @@ function next_string(source: string, index: number, i: number, c: number, wide: 
 						break;
 					}
 					if (!digits) {
-						return { type: TK_NONE, offset: index, length: i - index };
+						return simple_token(TK_NONE, index, i - index);
 					}
 					state = ST_END;
 					continue state_loop;
@@ -1919,7 +1882,7 @@ function next_string(source: string, index: number, i: number, c: number, wide: 
 				state = ST_END;
 				continue state_loop;
 			}
-			return { type: TK_NONE, offset: index, length: i - index };
+			return simple_token(TK_NONE, index, i - index);
 		case ST_END:
 			value += character <= 0xFFFF || character > 0x10FFFF ? String.fromCharCode(character) : String.fromCodePoint(character);
 			character = 0;
@@ -1937,7 +1900,7 @@ function next_character(source: string, index: number, i: number, c: number, wid
 
 	let splice_index: number;
 	let character = 0;
-	let characters: number[] | null = null;
+	let value = "";
 	let state = ST_CHAR;
 
 	state_loop:
@@ -1945,7 +1908,7 @@ function next_character(source: string, index: number, i: number, c: number, wid
 		switch (state) {
 		case ST_CHAR:
 			if (i >= source.length) {
-				return { type: TK_NONE, offset: index, length: i - index };
+				return simple_token(TK_NONE, index, i - index);
 			}
 			if (c === C_BACKSLASH) {
 				i++;
@@ -1954,23 +1917,23 @@ function next_character(source: string, index: number, i: number, c: number, wid
 				continue state_loop;
 			} else if (c === C_SINGLE_QUOTE) {
 				i++;
-				return { type: TK_NONE, offset: index, length: i - index };
+				return simple_token(TK_NONE, index, i - index);
 			} else if (isHighSurrogate(c)) {
 				const c1 = c;
 				i++;
 				c = source.charCodeAt(i);
 				if (!isLowSurrogate(c)) {
-					return { type: TK_NONE, offset: index, length: i - index };
+					return simple_token(TK_NONE, index, i - index);
 				}
 				const c2 = c;
 				character = combineSurrogates(c1, c2);
 				i++;
 				c = source.charCodeAt(i);
 			} else if (isLowSurrogate(c)) {
-				return { type: TK_NONE, offset: index, length: i - index };
+				return simple_token(TK_NONE, index, i - index);
 			} else if (c === C_CARRIAGE_RETURN || c === C_LINE_FEED) {
 				i++;
-				return { type: TK_NONE, offset: index, length: i - index };
+				return simple_token(TK_NONE, index, i - index);
 			} else if ((splice_index = skip_splice(source, i, c)) !== i) {
 				i = splice_index;
 				c = source.charCodeAt(i);
@@ -2050,7 +2013,7 @@ function next_character(source: string, index: number, i: number, c: number, wid
 						break;
 					}
 					if (!digits) {
-						return { type: TK_NONE, offset: index, length: i - index };
+						return simple_token(TK_NONE, index, i - index);
 					}
 					state = ST_END;
 					continue state_loop;
@@ -2137,31 +2100,23 @@ function next_character(source: string, index: number, i: number, c: number, wid
 				state = ST_END;
 				continue state_loop;
 			}
-			return { type: TK_NONE, offset: index, length: i - index };
+			return simple_token(TK_NONE, index, i - index);
 		case ST_END:
+			value += character <= 0xFFFF || character > 0x10FFFF ? String.fromCharCode(character) : String.fromCodePoint(character);
+			character = 0;
 			while (true) {
 				if (i >= source.length) {
-					return { type: TK_NONE, offset: index, length: i - index };
+					return simple_token(TK_NONE, index, i - index);
 				}
 				if (c === C_SINGLE_QUOTE) {
 					i++;
-					if (characters === null) {
-						return { type: TK_CHARACTER, offset: index, length: i - index, character: character, characters: characters, wide: wide };
-					} else {
-						characters.push(character);
-						return { type: TK_CHARACTER, offset: index, length: i - index, character: -1, characters: characters, wide: wide };
-					}
+					return string_token(TK_CHARACTER, index, i - index, wide ? FL_WIDE : 0, value);
 				}
 				if ((splice_index = skip_splice(source, i, c)) !== i) {
 					i = splice_index;
 					c = source.charCodeAt(i);
 					continue;
 				}
-				if (characters === null) {
-					characters = [];
-				}
-				characters.push(character);
-				character = 0;
 				state = ST_CHAR;
 				continue state_loop;
 			}
@@ -2259,4 +2214,56 @@ export function* tokenize(source: string): Generator<Token> {
 		index += token.length;
 		yield token;
 	} while (token.type !== TK_EOF);
+}
+
+function simple_token(type: TokenType, offset: number, length: number): Token {
+	return {
+		type,
+		offset,
+		length,
+		flags: 0,
+		svalue: "",
+		ivalue: 0,
+		lvalue: 0n,
+		fvalue: 0,
+	};
+}
+
+function string_token(type: TokenType, offset: number, length: number, flags: number, svalue: string): Token {
+	return {
+		type,
+		offset,
+		length,
+		flags,
+		svalue,
+		ivalue: 0,
+		lvalue: 0n,
+		fvalue: 0,
+	};
+}
+
+function integer_token(offset: number, length: number, flags: number, ivalue: number, lvalue: bigint): Token {
+	return {
+		type: TK_INTEGER,
+		offset,
+		length,
+		flags,
+		svalue: "",
+		ivalue,
+		lvalue,
+		fvalue: 0,
+	};
+}
+
+function floating_token(offset: number, length: number, flags: number, fvalue: number): Token {
+	return {
+		type: TK_FLOATING_POINT,
+		offset,
+		length,
+		flags,
+		svalue: "",
+		ivalue: 0,
+		lvalue: 0n,
+		fvalue,
+	};
 }
