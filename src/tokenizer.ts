@@ -46,58 +46,59 @@ export const TK_REGISTER = 44;
 export const TK_UNSIGNED = 45;
 export const TK_VOLATILE = 46;
 export const TK_INTEGER = 47;
-export const TK_FLOATING_POINT = 48;
-export const TK_QUESTION = 49;
-export const TK_STRINGIZE = 50;
-export const TK_CONCAT = 51;
-export const TK_LOGICAL_NOT = 52;
-export const TK_NOT_EQUAL = 53;
-export const TK_MODULO = 54;
-export const TK_MODULO_ASSIGN = 55;
-export const TK_AMPERSAND = 56;
-export const TK_BITWISE_AND_ASSIGN = 57;
-export const TK_LOGICAL_AND = 58;
-export const TK_LEFT_PAREN = 59;
-export const TK_RIGHT_PAREN = 60;
-export const TK_ASTERISK = 61;
-export const TK_MULTIPLY_ASSIGN = 62;
-export const TK_PLUS = 63;
-export const TK_PLUS_ASSIGN = 64;
-export const TK_INCREMENT = 65;
-export const TK_COMMA = 66;
-export const TK_MINUS = 67;
-export const TK_MINUS_ASSIGN = 68;
-export const TK_DECREMENT = 69;
-export const TK_COLON = 70;
-export const TK_SEMICOLON = 71;
-export const TK_LESS_THAN = 72;
-export const TK_LESS_THAN_OR_EQUAL = 73;
-export const TK_LEFT_SHIFT = 74;
-export const TK_LEFT_SHIFT_ASSIGN = 75;
-export const TK_ASSIGN = 76;
-export const TK_EQUALS = 77;
-export const TK_GREATER_THAN = 78;
-export const TK_GREATER_THAN_OR_EQUAL = 79;
-export const TK_RIGHT_SHIFT = 80;
-export const TK_RIGHT_SHIFT_ASSIGN = 81;
-export const TK_LEFT_BRACKET = 82;
-export const TK_RIGHT_BRACKET = 83;
-export const TK_XOR = 84;
-export const TK_XOR_ASSIGN = 85;
-export const TK_LEFT_BRACE = 86;
-export const TK_RIGHT_BRACE = 87;
-export const TK_BITWISE_OR = 88;
-export const TK_BITWISE_OR_ASSIGN = 89;
-export const TK_LOGICAL_OR = 90;
-export const TK_BITWISE_NOT = 91;
-export const TK_CHARACTER = 92;
-export const TK_STRING = 93;
-export const TK_DIVIDE = 94;
-export const TK_DIVIDE_ASSIGN = 95;
-export const TK_PERIOD = 96;
-export const TK_ARROW = 97;
-export const TK_ELLIPSIS = 98;
-export const TK_HEADER_NAME = 99;
+export const TK_INTEGER_EXTENDED = 48;
+export const TK_FLOATING_POINT = 49;
+export const TK_QUESTION = 50;
+export const TK_STRINGIZE = 51;
+export const TK_CONCAT = 52;
+export const TK_LOGICAL_NOT = 53;
+export const TK_NOT_EQUAL = 54;
+export const TK_MODULO = 55;
+export const TK_MODULO_ASSIGN = 56;
+export const TK_AMPERSAND = 57;
+export const TK_BITWISE_AND_ASSIGN = 58;
+export const TK_LOGICAL_AND = 59;
+export const TK_LEFT_PAREN = 60;
+export const TK_RIGHT_PAREN = 61;
+export const TK_ASTERISK = 62;
+export const TK_MULTIPLY_ASSIGN = 63;
+export const TK_PLUS = 64;
+export const TK_PLUS_ASSIGN = 65;
+export const TK_INCREMENT = 66;
+export const TK_COMMA = 67;
+export const TK_MINUS = 68;
+export const TK_MINUS_ASSIGN = 69;
+export const TK_DECREMENT = 70;
+export const TK_COLON = 71;
+export const TK_SEMICOLON = 72;
+export const TK_LESS_THAN = 73;
+export const TK_LESS_THAN_OR_EQUAL = 74;
+export const TK_LEFT_SHIFT = 75;
+export const TK_LEFT_SHIFT_ASSIGN = 76;
+export const TK_ASSIGN = 77;
+export const TK_EQUALS = 78;
+export const TK_GREATER_THAN = 79;
+export const TK_GREATER_THAN_OR_EQUAL = 80;
+export const TK_RIGHT_SHIFT = 81;
+export const TK_RIGHT_SHIFT_ASSIGN = 82;
+export const TK_LEFT_BRACKET = 83;
+export const TK_RIGHT_BRACKET = 84;
+export const TK_XOR = 85;
+export const TK_XOR_ASSIGN = 86;
+export const TK_LEFT_BRACE = 87;
+export const TK_RIGHT_BRACE = 88;
+export const TK_BITWISE_OR = 89;
+export const TK_BITWISE_OR_ASSIGN = 90;
+export const TK_LOGICAL_OR = 91;
+export const TK_BITWISE_NOT = 92;
+export const TK_CHARACTER = 93;
+export const TK_STRING = 94;
+export const TK_DIVIDE = 95;
+export const TK_DIVIDE_ASSIGN = 96;
+export const TK_PERIOD = 97;
+export const TK_ARROW = 98;
+export const TK_ELLIPSIS = 99;
+export const TK_HEADER_NAME = 100;
 
 export const TK_EOF = 9999;
 
@@ -211,20 +212,62 @@ export const FL_FLOAT = 4;
 export const FL_WIDE = 8;
 export const FL_LOCAL = 16;
 
-export interface Token  {
-	type: TokenType;
-	offset: number;
-	length: number;
-	flags: number;
-	/* id, string value */
-	svalue: string;
-	/* integer value, < MAX_SAFE_INTEGER */
-	ivalue: number;
-	/* long integer value */
-	lvalue: bigint;
-	/* floating point value */
-	fvalue: number;
-}
+type StringTokenType =
+	| typeof TK_IDENTIFIER
+	| typeof TK_ELIF
+	| typeof TK_LINE
+	| typeof TK_ENDIF
+	| typeof TK_ERROR
+	| typeof TK_IFDEF
+	| typeof TK_UNDEF
+	| typeof TK_DEFINE
+	| typeof TK_IFNDEF
+	| typeof TK_PRAGMA
+	| typeof TK_DEFINED
+	| typeof TK_INCLUDE
+	| typeof TK_CHARACTER
+	| typeof TK_STRING
+	| typeof TK_HEADER_NAME;
+
+type SimpleTokenType = Exclude<TokenType, StringTokenType | typeof TK_INTEGER | typeof TK_FLOATING_POINT>;
+
+export type Token =
+	|	{
+			type: SimpleTokenType;
+			offset: number;
+			length: number;
+			flags: number;
+			value: null;
+		}
+	|	{
+			type: StringTokenType;
+			offset: number;
+			length: number;
+			flags: number;
+			value: string;
+		}
+	|	{
+			type: typeof TK_INTEGER;
+			offset: number;
+			length: number;
+			flags: number;
+			value: number;
+		}
+	|	{
+			type: typeof TK_INTEGER_EXTENDED;
+			offset: number;
+			length: number;
+			flags: number;
+			value: bigint;
+		}
+	|	{
+			type: typeof TK_FLOATING_POINT;
+			offset: number;
+			length: number;
+			flags: number;
+			value: number;
+		}
+;
 
 // Control characters
 const C_NUL = 0x00;
@@ -1227,12 +1270,12 @@ function next_decimal_bigint(source: string, index: number, i: number, c: number
 		break;
 	}
 	if (isUnsignedSuffix(c) || isLongSuffix(c)) {
-		return next_integer(source, start, i, c, value);
+		return next_integer_bigint(source, start, i, c, value);
 	}
 	if (isIdentifier(c)) {
 		return next_invalid_preprocessing_number(source, index, i, c);
 	}
-	return next_integer(source, start, i, c, value);
+	return next_integer_bigint(source, start, i, c, value);
 }
 
 function next_octal_decimal_tail(source: string, index: number, i: number, c: number, value: number): Token {
@@ -1447,7 +1490,7 @@ function next_hexidecimal_bigint(source: string, index: number, i: number, c: nu
 			return next_invalid_preprocessing_number(source, index, i, c);
 		}
 	}
-	return next_integer(source, index, i, c, value);
+	return next_integer_bigint(source, index, i, c, value);
 }
 
 function next_octal(source: string, index: number, i: number, c: number): Token {
@@ -1532,10 +1575,10 @@ function next_octal_bigint(source: string, index: number, i: number, c: number, 
 			return next_invalid_preprocessing_number(source, index, i, c);
 		}
 	}
-	return next_integer(source, index, i, c, value);
+	return next_integer_bigint(source, index, i, c, value);
 }
 
-function next_integer(source: string, index: number, i: number, c: number, value: number | bigint): Token {
+function next_integer(source: string, index: number, i: number, c: number, value: number): Token {
 	let unsigned = false;
 	let long = false;
 	let splice_index: number;
@@ -1596,7 +1639,71 @@ function next_integer(source: string, index: number, i: number, c: number, value
 	if (c === C_PERIOD || isIdentifier(c)) {
 		return next_invalid_preprocessing_number(source, index, i, c);
 	}
-	return integer_token(index, i - index, (unsigned ? FL_UNSIGNED : 0) | (long ? FL_LONG : 0), typeof value === "number" ? value : 0, typeof value === "bigint" ? value : 0n);
+	return integer_token(index, i - index, (unsigned ? FL_UNSIGNED : 0) | (long ? FL_LONG : 0), value);
+}
+
+function next_integer_bigint(source: string, index: number, i: number, c: number, value: bigint): Token {
+	let unsigned = false;
+	let long = false;
+	let splice_index: number;
+	let suffix_count = 0;
+	while (true) {
+		if (isUnsignedSuffix(c)) {
+			if (unsigned) {
+				return next_invalid_preprocessing_number(source, index, i, c);
+			}
+			unsigned = true;
+			suffix_count++;
+			i++;
+			c = source.charCodeAt(i);
+			while (true) {
+				if (isLongSuffix(c)) {
+					long = true;
+					suffix_count++;
+					i++;
+					c = source.charCodeAt(i);
+				} else if ((splice_index = skip_splice(source, i, c)) !== i) {
+					i = splice_index;
+					c = source.charCodeAt(i);
+					continue;
+				}
+				break;
+			}
+		} else if (isLongSuffix(c)) {
+			if (long) {
+				return next_invalid_preprocessing_number(source, index, i, c);
+			}
+			long = true;
+			suffix_count++;
+			i++;
+			c = source.charCodeAt(i);
+			while (true) {
+				if (isUnsignedSuffix(c)) {
+					unsigned = true;
+					suffix_count++;
+					i++;
+					c = source.charCodeAt(i);
+				} else if ((splice_index = skip_splice(source, i, c)) !== i) {
+					i = splice_index;
+					c = source.charCodeAt(i);
+					continue;
+				}
+				break;
+			}
+		} else if ((splice_index = skip_splice(source, i, c)) !== i) {
+			i = splice_index;
+			c = source.charCodeAt(i);
+			continue;
+		}
+		break;
+	}
+	if (suffix_count > 2) {
+		return next_invalid_preprocessing_number(source, index, i, c);
+	}
+	if (c === C_PERIOD || isIdentifier(c)) {
+		return next_invalid_preprocessing_number(source, index, i, c);
+	}
+	return integer_extended_token(index, i - index, (unsigned ? FL_UNSIGNED : 0) | (long ? FL_LONG : 0), value);
 }
 
 function next_hash(source: string, index: number, i: number, c: number): Token {
@@ -2216,54 +2323,22 @@ export function* tokenize(source: string): Generator<Token> {
 	} while (token.type !== TK_EOF);
 }
 
-function simple_token(type: TokenType, offset: number, length: number): Token {
-	return {
-		type,
-		offset,
-		length,
-		flags: 0,
-		svalue: "",
-		ivalue: 0,
-		lvalue: 0n,
-		fvalue: 0,
-	};
+function simple_token(type: SimpleTokenType, offset: number, length: number): Token {
+	return { type, offset, length, flags: 0, value: null };
 }
 
-function string_token(type: TokenType, offset: number, length: number, flags: number, svalue: string): Token {
-	return {
-		type,
-		offset,
-		length,
-		flags,
-		svalue,
-		ivalue: 0,
-		lvalue: 0n,
-		fvalue: 0,
-	};
+function string_token(type: StringTokenType, offset: number, length: number, flags: number, svalue: string): Token {
+	return { type, offset, length, flags, value: svalue };
 }
 
-function integer_token(offset: number, length: number, flags: number, ivalue: number, lvalue: bigint): Token {
-	return {
-		type: TK_INTEGER,
-		offset,
-		length,
-		flags,
-		svalue: "",
-		ivalue,
-		lvalue,
-		fvalue: 0,
-	};
+function integer_token(offset: number, length: number, flags: number, ivalue: number): Token {
+	return { type: TK_INTEGER, offset, length, flags, value: ivalue };
+}
+
+function integer_extended_token(offset: number, length: number, flags: number, lvalue: bigint): Token {
+	return { type: TK_INTEGER_EXTENDED, offset, length, flags, value: lvalue };
 }
 
 function floating_token(offset: number, length: number, flags: number, fvalue: number): Token {
-	return {
-		type: TK_FLOATING_POINT,
-		offset,
-		length,
-		flags,
-		svalue: "",
-		ivalue: 0,
-		lvalue: 0n,
-		fvalue,
-	};
+	return { type: TK_FLOATING_POINT, offset, length, flags, value: fvalue };
 }

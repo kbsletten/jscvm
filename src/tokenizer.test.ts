@@ -51,6 +51,7 @@ import {
 	TK_WHILE,
 	TK_WHITESPACE,
 	TK_INTEGER,
+	TK_INTEGER_EXTENDED,
 	TK_FLOATING_POINT,
 	TK_QUESTION,
 	TK_STRINGIZE,
@@ -117,12 +118,9 @@ function expectedToken(overrides: Partial<Token> = {}): Token {
 		offset: 0,
 		length: 0,
 		flags: 0,
-		svalue: "",
-		ivalue: 0,
-		lvalue: 0n,
-		fvalue: 0,
+		value: null,
 		...overrides,
-	};
+	} as Token;
 }
 
 test("next returns TK_NONE", () => {
@@ -154,11 +152,11 @@ test("next returns TK_WHITESPACE", () => {
 });
 
 test("next returns TK_IDENTIFIER", () => {
-	expect(next("abc", 0)).toEqual(expectedToken({ type: TK_IDENTIFIER, length: 3, svalue: "abc" }));
-	expect(next("_abc", 0)).toEqual(expectedToken({ type: TK_IDENTIFIER, length: 4, svalue: "_abc" }));
-	expect(next("ABC", 0)).toEqual(expectedToken({ type: TK_IDENTIFIER, length: 3, svalue: "ABC" }));
-	expect(next("a1", 0)).toEqual(expectedToken({ type: TK_IDENTIFIER, length: 2, svalue: "a1" }));
-	expect(next("\\\na\\\n", 0)).toEqual(expectedToken({ type: TK_IDENTIFIER, length: 5, svalue: "a" }));
+	expect(next("abc", 0)).toEqual(expectedToken({ type: TK_IDENTIFIER, length: 3, value: "abc" }));
+	expect(next("_abc", 0)).toEqual(expectedToken({ type: TK_IDENTIFIER, length: 4, value: "_abc" }));
+	expect(next("ABC", 0)).toEqual(expectedToken({ type: TK_IDENTIFIER, length: 3, value: "ABC" }));
+	expect(next("a1", 0)).toEqual(expectedToken({ type: TK_IDENTIFIER, length: 2, value: "a1" }));
+	expect(next("\\\na\\\n", 0)).toEqual(expectedToken({ type: TK_IDENTIFIER, length: 5, value: "a" }));
 });
 
 test("next returns TK_IF", () => {
@@ -167,8 +165,8 @@ test("next returns TK_IF", () => {
 });
 
 test("next returns TK_DEFINE", () => {
-	expect(next("define", 0)).toEqual(expectedToken({ type: TK_DEFINE, length: 6, svalue: "define" }));
-	expect(next("de\\\nfine", 0)).toEqual(expectedToken({ type: TK_DEFINE, length: 8, svalue: "define" }));
+	expect(next("define", 0)).toEqual(expectedToken({ type: TK_DEFINE, length: 6, value: "define" }));
+	expect(next("de\\\nfine", 0)).toEqual(expectedToken({ type: TK_DEFINE, length: 8, value: "define" }));
 });
 
 test("next returns TK_DO", () => {
@@ -218,8 +216,8 @@ test("next returns TK_GOTO", () => {
 });
 
 test("next returns TK_LINE", () => {
-	expect(next("line", 0)).toEqual(expectedToken({ type: TK_LINE, length: 4, svalue: "line" }));
-	expect(next("l\\\nine", 0)).toEqual(expectedToken({ type: TK_LINE, length: 6, svalue: "line" }));
+	expect(next("line", 0)).toEqual(expectedToken({ type: TK_LINE, length: 4, value: "line" }));
+	expect(next("l\\\nine", 0)).toEqual(expectedToken({ type: TK_LINE, length: 6, value: "line" }));
 });
 
 test("next returns TK_LONG", () => {
@@ -243,18 +241,18 @@ test("next returns TK_CONST", () => {
 });
 
 test("next returns TK_ELIF", () => {
-	expect(next("elif", 0)).toEqual(expectedToken({ type: TK_ELIF, length: 4, svalue: "elif" }));
-	expect(next("e\\\nlif", 0)).toEqual(expectedToken({ type: TK_ELIF, length: 6, svalue: "elif" }));
+	expect(next("elif", 0)).toEqual(expectedToken({ type: TK_ELIF, length: 4, value: "elif" }));
+	expect(next("e\\\nlif", 0)).toEqual(expectedToken({ type: TK_ELIF, length: 6, value: "elif" }));
 });
 
 test("next returns TK_ENDIF", () => {
-	expect(next("endif", 0)).toEqual(expectedToken({ type: TK_ENDIF, length: 5, svalue: "endif" }));
-	expect(next("e\\\nndif", 0)).toEqual(expectedToken({ type: TK_ENDIF, length: 7, svalue: "endif" }));
+	expect(next("endif", 0)).toEqual(expectedToken({ type: TK_ENDIF, length: 5, value: "endif" }));
+	expect(next("e\\\nndif", 0)).toEqual(expectedToken({ type: TK_ENDIF, length: 7, value: "endif" }));
 });
 
 test("next returns TK_ERROR", () => {
-	expect(next("error", 0)).toEqual(expectedToken({ type: TK_ERROR, length: 5, svalue: "error" }));
-	expect(next("e\\\nrror", 0)).toEqual(expectedToken({ type: TK_ERROR, length: 7, svalue: "error" }));
+	expect(next("error", 0)).toEqual(expectedToken({ type: TK_ERROR, length: 5, value: "error" }));
+	expect(next("e\\\nrror", 0)).toEqual(expectedToken({ type: TK_ERROR, length: 7, value: "error" }));
 });
 
 test("next returns TK_FLOAT", () => {
@@ -263,8 +261,8 @@ test("next returns TK_FLOAT", () => {
 });
 
 test("next returns TK_IFDEF", () => {
-	expect(next("ifdef", 0)).toEqual(expectedToken({ type: TK_IFDEF, length: 5, svalue: "ifdef" }));
-	expect(next("i\\\nfdef", 0)).toEqual(expectedToken({ type: TK_IFDEF, length: 7, svalue: "ifdef" }));
+	expect(next("ifdef", 0)).toEqual(expectedToken({ type: TK_IFDEF, length: 5, value: "ifdef" }));
+	expect(next("i\\\nfdef", 0)).toEqual(expectedToken({ type: TK_IFDEF, length: 7, value: "ifdef" }));
 });
 
 test("next returns TK_SHORT", () => {
@@ -273,8 +271,8 @@ test("next returns TK_SHORT", () => {
 });
 
 test("next returns TK_UNDEF", () => {
-	expect(next("undef", 0)).toEqual(expectedToken({ type: TK_UNDEF, length: 5, svalue: "undef" }));
-	expect(next("u\\\nndef", 0)).toEqual(expectedToken({ type: TK_UNDEF, length: 7, svalue: "undef" }));
+	expect(next("undef", 0)).toEqual(expectedToken({ type: TK_UNDEF, length: 5, value: "undef" }));
+	expect(next("u\\\nndef", 0)).toEqual(expectedToken({ type: TK_UNDEF, length: 7, value: "undef" }));
 });
 
 test("next returns TK_UNION", () => {
@@ -298,13 +296,13 @@ test("next returns TK_EXTERN", () => {
 });
 
 test("next returns TK_IFNDEF", () => {
-	expect(next("ifndef", 0)).toEqual(expectedToken({ type: TK_IFNDEF, length: 6, svalue: "ifndef" }));
-	expect(next("i\\\nfndef", 0)).toEqual(expectedToken({ type: TK_IFNDEF, length: 8, svalue: "ifndef" }));
+	expect(next("ifndef", 0)).toEqual(expectedToken({ type: TK_IFNDEF, length: 6, value: "ifndef" }));
+	expect(next("i\\\nfndef", 0)).toEqual(expectedToken({ type: TK_IFNDEF, length: 8, value: "ifndef" }));
 });
 
 test("next returns TK_PRAGMA", () => {
-	expect(next("pragma", 0)).toEqual(expectedToken({ type: TK_PRAGMA, length: 6, svalue: "pragma" }));
-	expect(next("p\\\nragma", 0)).toEqual(expectedToken({ type: TK_PRAGMA, length: 8, svalue: "pragma" }));
+	expect(next("pragma", 0)).toEqual(expectedToken({ type: TK_PRAGMA, length: 6, value: "pragma" }));
+	expect(next("p\\\nragma", 0)).toEqual(expectedToken({ type: TK_PRAGMA, length: 8, value: "pragma" }));
 });
 
 test("next returns TK_RETURN", () => {
@@ -343,13 +341,13 @@ test("next returns TK_DEFAULT", () => {
 });
 
 test("next returns TK_DEFINED", () => {
-	expect(next("defined", 0)).toEqual(expectedToken({ type: TK_DEFINED, length: 7, svalue: "defined" }));
-	expect(next("d\\\nefined", 0)).toEqual(expectedToken({ type: TK_DEFINED, length: 9, svalue: "defined" }));
+	expect(next("defined", 0)).toEqual(expectedToken({ type: TK_DEFINED, length: 7, value: "defined" }));
+	expect(next("d\\\nefined", 0)).toEqual(expectedToken({ type: TK_DEFINED, length: 9, value: "defined" }));
 });
 
 test("next returns TK_INCLUDE", () => {
-	expect(next("include", 0)).toEqual(expectedToken({ type: TK_INCLUDE, length: 7, svalue: "include" }));
-	expect(next("i\\\nnclude", 0)).toEqual(expectedToken({ type: TK_INCLUDE, length: 9, svalue: "include" }));
+	expect(next("include", 0)).toEqual(expectedToken({ type: TK_INCLUDE, length: 7, value: "include" }));
+	expect(next("i\\\nnclude", 0)).toEqual(expectedToken({ type: TK_INCLUDE, length: 9, value: "include" }));
 });
 
 test("next returns TK_TYPEDEF", () => {
@@ -378,36 +376,39 @@ test("next returns TK_VOLATILE", () => {
 });
 
 test("next returns TK_INTEGER", () => {
-	expect(next("123", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 3, ivalue: 123 }));
-	expect(next("123u", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 4, flags: FL_UNSIGNED, ivalue: 123 }));
-	expect(next("123l", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 4, flags: FL_LONG, ivalue: 123 }));
-	expect(next("123UL", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 5, flags: FL_UNSIGNED | FL_LONG, ivalue: 123 }));
-	expect(next("123LU", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 5, flags: FL_UNSIGNED | FL_LONG, ivalue: 123 }));
-	expect(next("0123", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 4, ivalue: 83 }));
-	expect(next("0x123", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 5, ivalue: 0x123 }));
-	expect(next("9007199254740991", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 16, ivalue: 9007199254740991 }));
-	expect(next("9007199254740993", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 16, lvalue: 9007199254740993n }));
-	expect(next("0377777777777777777", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 19, ivalue: 0o377777777777777777 }));
-	expect(next("0400000000000000001", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 19, lvalue: 0o0400000000000000001n }));
-	expect(next("0x1fffffffffffff", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 16, ivalue: 0x1fffffffffffff }));
-	expect(next("0x20000000000001", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 16, lvalue: 0x20000000000001n }));
-	expect(next("1\\\n2\\\nu\\\nl", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 10, flags: FL_UNSIGNED | FL_LONG, ivalue: 12 }));
-	expect(next("1\\\n2\\\nL\\\nU", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 10, flags: FL_UNSIGNED | FL_LONG, ivalue: 12 }));
+	expect(next("123", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 3, value: 123 }));
+	expect(next("123u", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 4, flags: FL_UNSIGNED, value: 123 }));
+	expect(next("123l", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 4, flags: FL_LONG, value: 123 }));
+	expect(next("123UL", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 5, flags: FL_UNSIGNED | FL_LONG, value: 123 }));
+	expect(next("123LU", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 5, flags: FL_UNSIGNED | FL_LONG, value: 123 }));
+	expect(next("0123", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 4, value: 83 }));
+	expect(next("0x123", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 5, value: 0x123 }));
+	expect(next("9007199254740991", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 16, value: 9007199254740991 }));
+	expect(next("0377777777777777777", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 19, value: 0o377777777777777777 }));
+	expect(next("0x1fffffffffffff", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 16, value: 0x1fffffffffffff }));
+	expect(next("1\\\n2\\\nu\\\nl", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 10, flags: FL_UNSIGNED | FL_LONG, value: 12 }));
+	expect(next("1\\\n2\\\nL\\\nU", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 10, flags: FL_UNSIGNED | FL_LONG, value: 12 }));
+});
+
+test("next returns TK_INTEGER_EXTENDED", () => {
+	expect(next("9007199254740993", 0)).toEqual(expectedToken({ type: TK_INTEGER_EXTENDED, length: 16, value: 9007199254740993n }));
+	expect(next("0400000000000000001", 0)).toEqual(expectedToken({ type: TK_INTEGER_EXTENDED, length: 19, value: 0o0400000000000000001n }));
+	expect(next("0x20000000000001", 0)).toEqual(expectedToken({ type: TK_INTEGER_EXTENDED, length: 16, value: 0x20000000000001n }));
 });
 
 test("next returns TK_FLOATING_POINT", () => {
-	expect(next("0.5", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 3, fvalue: 0.5 }));
-	expect(next("1e2", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 3, fvalue: 100 }));
-	expect(next("1.2", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 3, fvalue: 1.2 }));
-	expect(next("1.2e3", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 5, fvalue: 1.2e3 }));
-	expect(next("1.2e-3", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 6, fvalue: 1.2e-3 }));
-	expect(next("1.2f", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 4, flags: FL_FLOAT, fvalue: 1.2 }));
-	expect(next("1.2l", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 4, flags: FL_LONG, fvalue: 1.2 }));
-	expect(next(".123", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 4, fvalue: 0.123 }));
-	expect(next("9007199254740991.", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 17, fvalue: 9007199254740991 }));
-	expect(next("9007199254740993.", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 17, fvalue: 9007199254740992 }));
-	expect(next("1\\\n.\\\n2\\\ne\\\n+\\\n3\\\nf", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 19, flags: FL_FLOAT, fvalue: 1.2e+3 }));
-	expect(next("1\\\n.\\\n2\\\ne\\\n-\\\n3\\\nl", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 19, flags: FL_LONG, fvalue: 1.2e-3 }));
+	expect(next("0.5", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 3, value: 0.5 }));
+	expect(next("1e2", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 3, value: 100 }));
+	expect(next("1.2", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 3, value: 1.2 }));
+	expect(next("1.2e3", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 5, value: 1.2e3 }));
+	expect(next("1.2e-3", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 6, value: 1.2e-3 }));
+	expect(next("1.2f", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 4, flags: FL_FLOAT, value: 1.2 }));
+	expect(next("1.2l", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 4, flags: FL_LONG, value: 1.2 }));
+	expect(next(".123", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 4, value: 0.123 }));
+	expect(next("9007199254740991.", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 17, value: 9007199254740991 }));
+	expect(next("9007199254740993.", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 17, value: 9007199254740992 }));
+	expect(next("1\\\n.\\\n2\\\ne\\\n+\\\n3\\\nf", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 19, flags: FL_FLOAT, value: 1.2e+3 }));
+	expect(next("1\\\n.\\\n2\\\ne\\\n-\\\n3\\\nl", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 19, flags: FL_LONG, value: 1.2e-3 }));
 });
 
 test("next returns TK_STRINGIZE", () => {
@@ -657,66 +658,66 @@ test("next returns TK_BITWISE_NOT", () => {
 });
 
 test("next returns TK_CHARACTER", () => {
-	expect(next("'a'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 3, svalue: String.fromCodePoint(97) }));
-	expect(next("L'a'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, flags: FL_WIDE, svalue: String.fromCodePoint(97) }));
-	expect(next("'\\0'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, svalue: String.fromCodePoint(0) }));
-	expect(next("L'\\0'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, svalue: String.fromCodePoint(0) }));
-	expect(next("'??/0'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 6, svalue: String.fromCodePoint(0) }));
-	expect(next("L'??/0'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 7, flags: FL_WIDE, svalue: String.fromCodePoint(0) }));
-	expect(next("'\\123'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 6, svalue: String.fromCodePoint(83) }));
-	expect(next("L'\\123'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 7, flags: FL_WIDE, svalue: String.fromCodePoint(83) }));
-	expect(next("'??/123'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 8, svalue: String.fromCodePoint(83) }));
-	expect(next("L'??/123'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 9, flags: FL_WIDE, svalue: String.fromCodePoint(83) }));
-	expect(next("'\\x123'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 7, svalue: String.fromCodePoint(0x123) }));
-	expect(next("L'\\x123'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 8, flags: FL_WIDE, svalue: String.fromCodePoint(0x123) }));
-	expect(next("'\\xFF'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 6, svalue: String.fromCodePoint(0xFF) }));
-	expect(next("L'\\xFF'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 7, flags: FL_WIDE, svalue: String.fromCodePoint(0xFF) }));
-	expect(next("'😀'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, svalue: String.fromCodePoint(0x1F600) }));
-	expect(next("L'😀'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, svalue: String.fromCodePoint(0x1F600) }));
-	expect(next("'\\a'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, svalue: String.fromCodePoint(7) }));
-	expect(next("L'\\a'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, svalue: String.fromCodePoint(7) }));
-	expect(next("'\\b'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, svalue: String.fromCodePoint(8) }));
-	expect(next("L'\\b'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, svalue: String.fromCodePoint(8) }));
-	expect(next("'\\f'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, svalue: String.fromCodePoint(12) }));
-	expect(next("L'\\f'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, svalue: String.fromCodePoint(12) }));
-	expect(next("'\\n'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, svalue: String.fromCodePoint(10) }));
-	expect(next("L'\\n'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, svalue: String.fromCodePoint(10) }));
-	expect(next("'\\r'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, svalue: String.fromCodePoint(13) }));
-	expect(next("L'\\r'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, svalue: String.fromCodePoint(13) }));
-	expect(next("'\\t'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, svalue: String.fromCodePoint(9) }));
-	expect(next("L'\\t'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, svalue: String.fromCodePoint(9) }));
-	expect(next("'\\v'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, svalue: String.fromCodePoint(11) }));
-	expect(next("L'\\v'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, svalue: String.fromCodePoint(11) }));
-	expect(next("'\\''", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, svalue: String.fromCodePoint(39) }));
-	expect(next("L'\\''", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, svalue: String.fromCodePoint(39) }));
-	expect(next("'\\\"'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, svalue: String.fromCodePoint(34) }));
-	expect(next("L'\\\"'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, svalue: String.fromCodePoint(34) }));
-	expect(next("'\\?'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, svalue: String.fromCodePoint(63) }));
-	expect(next("L'\\?'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, svalue: String.fromCodePoint(63) }));
+	expect(next("'a'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 3, value: String.fromCodePoint(97) }));
+	expect(next("L'a'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, flags: FL_WIDE, value: String.fromCodePoint(97) }));
+	expect(next("'\\0'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, value: String.fromCodePoint(0) }));
+	expect(next("L'\\0'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, value: String.fromCodePoint(0) }));
+	expect(next("'??/0'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 6, value: String.fromCodePoint(0) }));
+	expect(next("L'??/0'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 7, flags: FL_WIDE, value: String.fromCodePoint(0) }));
+	expect(next("'\\123'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 6, value: String.fromCodePoint(83) }));
+	expect(next("L'\\123'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 7, flags: FL_WIDE, value: String.fromCodePoint(83) }));
+	expect(next("'??/123'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 8, value: String.fromCodePoint(83) }));
+	expect(next("L'??/123'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 9, flags: FL_WIDE, value: String.fromCodePoint(83) }));
+	expect(next("'\\x123'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 7, value: String.fromCodePoint(0x123) }));
+	expect(next("L'\\x123'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 8, flags: FL_WIDE, value: String.fromCodePoint(0x123) }));
+	expect(next("'\\xFF'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 6, value: String.fromCodePoint(0xFF) }));
+	expect(next("L'\\xFF'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 7, flags: FL_WIDE, value: String.fromCodePoint(0xFF) }));
+	expect(next("'😀'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, value: String.fromCodePoint(0x1F600) }));
+	expect(next("L'😀'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, value: String.fromCodePoint(0x1F600) }));
+	expect(next("'\\a'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, value: String.fromCodePoint(7) }));
+	expect(next("L'\\a'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, value: String.fromCodePoint(7) }));
+	expect(next("'\\b'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, value: String.fromCodePoint(8) }));
+	expect(next("L'\\b'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, value: String.fromCodePoint(8) }));
+	expect(next("'\\f'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, value: String.fromCodePoint(12) }));
+	expect(next("L'\\f'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, value: String.fromCodePoint(12) }));
+	expect(next("'\\n'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, value: String.fromCodePoint(10) }));
+	expect(next("L'\\n'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, value: String.fromCodePoint(10) }));
+	expect(next("'\\r'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, value: String.fromCodePoint(13) }));
+	expect(next("L'\\r'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, value: String.fromCodePoint(13) }));
+	expect(next("'\\t'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, value: String.fromCodePoint(9) }));
+	expect(next("L'\\t'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, value: String.fromCodePoint(9) }));
+	expect(next("'\\v'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, value: String.fromCodePoint(11) }));
+	expect(next("L'\\v'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, value: String.fromCodePoint(11) }));
+	expect(next("'\\''", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, value: String.fromCodePoint(39) }));
+	expect(next("L'\\''", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, value: String.fromCodePoint(39) }));
+	expect(next("'\\\"'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, value: String.fromCodePoint(34) }));
+	expect(next("L'\\\"'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, value: String.fromCodePoint(34) }));
+	expect(next("'\\?'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, value: String.fromCodePoint(63) }));
+	expect(next("L'\\?'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, value: String.fromCodePoint(63) }));
 
-	expect(next("'ab'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, svalue: String.fromCodePoint(...[97, 98]) }));
-	expect(next("L'ab'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, svalue: String.fromCodePoint(...[97, 98]) }));
-	expect(next("'a\\142c'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 8, svalue: String.fromCodePoint(...[97, 98, 99]) }));
-	expect(next("L'a\\142c'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 9, flags: FL_WIDE, svalue: String.fromCodePoint(...[97, 98, 99]) }));
-	expect(next("'??='", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, svalue: String.fromCodePoint(0x23) }));
+	expect(next("'ab'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 4, value: String.fromCodePoint(...[97, 98]) }));
+	expect(next("L'ab'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, value: String.fromCodePoint(...[97, 98]) }));
+	expect(next("'a\\142c'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 8, value: String.fromCodePoint(...[97, 98, 99]) }));
+	expect(next("L'a\\142c'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 9, flags: FL_WIDE, value: String.fromCodePoint(...[97, 98, 99]) }));
+	expect(next("'??='", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, value: String.fromCodePoint(0x23) }));
 });
 
 test("next returns TK_STRING", () => {
-	expect(next('""', 0)).toEqual(expectedToken({ type: TK_STRING, length: 2 }));
-	expect(next('"ABC"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 5, svalue: "ABC" }));
-	expect(next('L""', 0)).toEqual(expectedToken({ type: TK_STRING, length: 3, flags: FL_WIDE }));
-	expect(next('L"ABC"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 6, flags: FL_WIDE, svalue: "ABC" }));
-	expect(next('"😀"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 4, svalue: "😀" }));
-	expect(next('"A\\142C"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 8, svalue: "AbC" }));
-	expect(next('"A\\x1F600"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 10, svalue: "A😀" }));
-	expect(next('"\\a\\b\\f\\n\\r\\t\\v"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 16, svalue: "\x07\b\f\n\r\t\v" }));
-	expect(next('"\\\\\\\'\\"\\?"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 10, svalue: "\\'\"?" }));
-	expect(next('"??/n"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 6, svalue: "\n" }));
-	expect(next('"A\\\nBC"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 7, svalue: "ABC" }));
-	expect(next('L"AB??/\r\nC"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 11, flags: FL_WIDE, svalue: "ABC" }));
-	expect(next('"\\x4\\\n1"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 8, svalue: "A" }));
-	expect(next('L\\\n"ABC"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 8, flags: FL_WIDE, svalue: "ABC" }));
-	expect(next('"??="', 0)).toEqual(expectedToken({ type: TK_STRING, length: 5, svalue: "#" }));
+	expect(next('""', 0)).toEqual(expectedToken({ type: TK_STRING, length: 2, value: "" }));
+	expect(next('"ABC"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 5, value: "ABC" }));
+	expect(next('L""', 0)).toEqual(expectedToken({ type: TK_STRING, length: 3, flags: FL_WIDE, value: "" }));
+	expect(next('L"ABC"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 6, flags: FL_WIDE, value: "ABC" }));
+	expect(next('"😀"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 4, value: "😀" }));
+	expect(next('"A\\142C"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 8, value: "AbC" }));
+	expect(next('"A\\x1F600"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 10, value: "A😀" }));
+	expect(next('"\\a\\b\\f\\n\\r\\t\\v"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 16, value: "\x07\b\f\n\r\t\v" }));
+	expect(next('"\\\\\\\'\\"\\?"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 10, value: "\\'\"?" }));
+	expect(next('"??/n"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 6, value: "\n" }));
+	expect(next('"A\\\nBC"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 7, value: "ABC" }));
+	expect(next('L"AB??/\r\nC"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 11, flags: FL_WIDE, value: "ABC" }));
+	expect(next('"\\x4\\\n1"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 8, value: "A" }));
+	expect(next('L\\\n"ABC"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 8, flags: FL_WIDE, value: "ABC" }));
+	expect(next('"??="', 0)).toEqual(expectedToken({ type: TK_STRING, length: 5, value: "#" }));
 });
 
 test("next returns TK_EOF", () => {
@@ -730,27 +731,27 @@ test("next returns TK_EOF", () => {
 	expect(next("??/\r\n", 0)).toEqual(expectedToken({ type: TK_EOF, length: 5 }));
 });
 
+test("next_include returns TK_NONE", () => {
+	expect(next_include("<stdio.h", 0)).toEqual(expectedToken({ length: 8 }));
+	expect(next_include('"local.h\nrest', 0)).toEqual(expectedToken({ length: 9 }));
+});
+
 test("next_include returns TK_HEADER_NAME", () => {
-	expect(next_include("<stdio.h>", 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 9, svalue: "stdio.h" }));
-	expect(next_include('"local/path.h"', 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 14, flags: FL_LOCAL, svalue: "local/path.h" }));
-	expect(next_include("<>", 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 2 }));
-	expect(next_include('""', 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 2, flags: FL_LOCAL }));
-	expect(next_include("\\\n<local.h>", 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 11, svalue: "local.h" }));
-	expect(next_include("<local\\\n/path.h>", 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 16, svalue: "local/path.h" }));
-	expect(next_include("<local??/\n/path.h>", 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 18, svalue: "local/path.h" }));
-	expect(next_include("<hash??=table>", 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 14, svalue: "hash#table" }));
-	expect(next_include("<foo/*comment*/bar>", 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 19, svalue: "foo/*comment*/bar" }));
-	expect(next_include('"foo\\bar"', 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 9, flags: FL_LOCAL, svalue: "foo\\bar" }));
-	expect(next_include('"foo\\"bar"', 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 6, flags: FL_LOCAL, svalue: "foo\\" }));
+	expect(next_include("<stdio.h>", 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 9, value: "stdio.h" }));
+	expect(next_include('"local/path.h"', 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 14, flags: FL_LOCAL, value: "local/path.h" }));
+	expect(next_include("<>", 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 2, value: "" }));
+	expect(next_include('""', 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 2, flags: FL_LOCAL, value: "" }));
+	expect(next_include("\\\n<local.h>", 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 11, value: "local.h" }));
+	expect(next_include("<local\\\n/path.h>", 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 16, value: "local/path.h" }));
+	expect(next_include("<local??/\n/path.h>", 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 18, value: "local/path.h" }));
+	expect(next_include("<hash??=table>", 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 14, value: "hash#table" }));
+	expect(next_include("<foo/*comment*/bar>", 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 19, value: "foo/*comment*/bar" }));
+	expect(next_include('"foo\\bar"', 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 9, flags: FL_LOCAL, value: "foo\\bar" }));
+	expect(next_include('"foo\\"bar"', 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 6, flags: FL_LOCAL, value: "foo\\" }));
 });
 
 test("next_include falls back to ordinary preprocessing tokens", () => {
-	expect(next_include("HEADER", 0)).toEqual(expectedToken({ type: TK_IDENTIFIER, length: 6, svalue: "HEADER" }));
+	expect(next_include("HEADER", 0)).toEqual(expectedToken({ type: TK_IDENTIFIER, length: 6, value: "HEADER" }));
 	expect(next_include(" <stdio.h>", 0)).toEqual(expectedToken({ type: TK_WHITESPACE, length: 1 }));
-	expect(next_include("L<stdio.h>", 0)).toEqual(expectedToken({ type: TK_IDENTIFIER, length: 1, svalue: "L" }));
-});
-
-test("next_include reports malformed header names as TK_NONE", () => {
-	expect(next_include("<stdio.h", 0)).toEqual(expectedToken({ length: 8 }));
-	expect(next_include('"local.h\nrest', 0)).toEqual(expectedToken({ length: 9 }));
+	expect(next_include("L<stdio.h>", 0)).toEqual(expectedToken({ type: TK_IDENTIFIER, length: 1, value: "L" }));
 });
