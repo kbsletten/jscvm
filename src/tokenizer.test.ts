@@ -1,6 +1,7 @@
 import { test, expect } from 'vitest';
 import {
 	next,
+	next_include,
 	TK_NONE,
 	TK_AUTO,
 	TK_BREAK,
@@ -101,6 +102,7 @@ import {
 	TK_DIVIDE,
 	TK_DIVIDE_ASSIGN,
 	TK_PERIOD,
+	TK_HEADER_NAME,
 } from './tokenizer';
 
 test("next returns TK_NONE", () => {
@@ -706,4 +708,29 @@ test("next returns TK_EOF", () => {
 	expect(next("??/\n", 0)).toEqual({ type: TK_EOF, offset: 0, length: 4 });
 	expect(next("??/\r", 0)).toEqual({ type: TK_EOF, offset: 0, length: 4 });
 	expect(next("??/\r\n", 0)).toEqual({ type: TK_EOF, offset: 0, length: 5 });
+});
+
+test("next_include returns TK_HEADER_NAME", () => {
+	expect(next_include("<stdio.h>", 0)).toEqual({ type: TK_HEADER_NAME, offset: 0, length: 9, value: "stdio.h", local: false });
+	expect(next_include('"local/path.h"', 0)).toEqual({ type: TK_HEADER_NAME, offset: 0, length: 14, value: "local/path.h", local: true });
+	expect(next_include("<>", 0)).toEqual({ type: TK_HEADER_NAME, offset: 0, length: 2, value: "", local: false });
+	expect(next_include('""', 0)).toEqual({ type: TK_HEADER_NAME, offset: 0, length: 2, value: "", local: true });
+	expect(next_include("\\\n<local.h>", 0)).toEqual({ type: TK_HEADER_NAME, offset: 0, length: 11, value: "local.h", local: false });
+	expect(next_include("<local\\\n/path.h>", 0)).toEqual({ type: TK_HEADER_NAME, offset: 0, length: 16, value: "local/path.h", local: false });
+	expect(next_include("<local??/\n/path.h>", 0)).toEqual({ type: TK_HEADER_NAME, offset: 0, length: 18, value: "local/path.h", local: false });
+	expect(next_include("<hash??=table>", 0)).toEqual({ type: TK_HEADER_NAME, offset: 0, length: 14, value: "hash#table", local: false });
+	expect(next_include("<foo/*comment*/bar>", 0)).toEqual({ type: TK_HEADER_NAME, offset: 0, length: 19, value: "foo/*comment*/bar", local: false });
+	expect(next_include('"foo\\bar"', 0)).toEqual({ type: TK_HEADER_NAME, offset: 0, length: 9, value: "foo\\bar", local: true });
+	expect(next_include('"foo\\"bar"', 0)).toEqual({ type: TK_HEADER_NAME, offset: 0, length: 6, value: "foo\\", local: true });
+});
+
+test("next_include falls back to ordinary preprocessing tokens", () => {
+	expect(next_include("HEADER", 0)).toEqual({ type: TK_IDENTIFIER, offset: 0, length: 6, id: "HEADER" });
+	expect(next_include(" <stdio.h>", 0)).toEqual({ type: TK_WHITESPACE, offset: 0, length: 1 });
+	expect(next_include("L<stdio.h>", 0)).toEqual({ type: TK_IDENTIFIER, offset: 0, length: 1, id: "L" });
+});
+
+test("next_include reports malformed header names as TK_NONE", () => {
+	expect(next_include("<stdio.h", 0)).toEqual({ type: TK_NONE, offset: 0, length: 8 });
+	expect(next_include('"local.h\nrest', 0)).toEqual({ type: TK_NONE, offset: 0, length: 9 });
 });

@@ -97,6 +97,7 @@ export const TK_DIVIDE_ASSIGN = 95;
 export const TK_PERIOD = 96;
 export const TK_ARROW = 97;
 export const TK_ELLIPSIS = 98;
+export const TK_HEADER_NAME = 99;
 
 export const TK_EOF = 9999;
 
@@ -244,6 +245,13 @@ export type Token =
 			length: number;
 			value: string;
 			wide: boolean;
+		}
+	|	{
+			type: typeof TK_HEADER_NAME;
+			offset: number;
+			length: number;
+			value: string;
+			local: boolean;
 		}
 ;
 
@@ -984,6 +992,76 @@ export function next(source: string, index: number): Token {
 			i++;
 			return { type: TK_NONE, offset: index, length: i - index };
 		}
+	}
+}
+
+export function next_include(source: string, index: number): Token {
+	let i = index;
+	let c = source.charCodeAt(i);
+	let splice_index: number;
+	while (true) {
+		if (c === C_LESS_THAN) {
+			i++;
+			c = source.charCodeAt(i);
+			return next_header_name(source, index, i, c, C_GREATER_THAN);
+		}
+		if (c === C_DOUBLE_QUOTE) {
+			i++;
+			c = source.charCodeAt(i);
+			return next_header_name(source, index, i, c, C_DOUBLE_QUOTE);
+		}
+		if ((splice_index = skip_splice(source, i, c)) !== i) {
+			i = splice_index;
+			c = source.charCodeAt(i);
+			continue;
+		}
+		break;
+	}
+	return next(source, index);
+}
+
+function next_header_name(source: string, index: number, i: number, c: number, closing_delimiter: number): Token {
+	let value = "";
+	let slice_start = i;
+	let splice_index: number;
+
+	while (true) {
+		if (i >= source.length) {
+			return { type: TK_NONE, offset: index, length: i - index };
+		}
+		if (c === closing_delimiter) {
+			value += source.slice(slice_start, i);
+			return {
+				type: TK_HEADER_NAME,
+				offset: index,
+				length: i + 1 - index,
+				value,
+				local: closing_delimiter === C_DOUBLE_QUOTE,
+			};
+		}
+		if (c === C_CARRIAGE_RETURN || c === C_LINE_FEED) {
+			i++;
+			return { type: TK_NONE, offset: index, length: i - index };
+		}
+		if ((splice_index = skip_splice(source, i, c)) !== i) {
+			value += source.slice(slice_start, i);
+			slice_start = i = splice_index;
+			c = source.charCodeAt(i);
+			continue;
+		}
+		if (c === C_QUESTION) {
+			const trigraph = trigraph_replacement(source, i);
+			if (trigraph !== TR_NONE) {
+				value += source.slice(slice_start, i);
+				i += 3;
+				value += TRIGRAPHS[trigraph];
+				slice_start = i;
+				c = source.charCodeAt(i);
+				continue;
+			}
+		}
+		i++;
+		c = source.charCodeAt(i);
 	}
 }
 
