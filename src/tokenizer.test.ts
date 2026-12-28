@@ -377,6 +377,7 @@ test("next returns TK_VOLATILE", () => {
 });
 
 test("next returns TK_INTEGER", () => {
+	expect(next("0", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 1, value: 0 }));
 	expect(next("123", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 3, value: 123 }));
 	expect(next("123u", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 4, flags: FL_UNSIGNED, value: 123 }));
 	expect(next("123l", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 4, flags: FL_LONG, value: 123 }));
@@ -393,6 +394,9 @@ test("next returns TK_INTEGER", () => {
 
 test("next returns TK_INTEGER_EXTENDED", () => {
 	const chained_splices = `9${"0\\\n".repeat(20)}007199254740993`;
+	expect(next("9007199254740992", 0)).toEqual(expectedToken({ type: TK_INTEGER_EXTENDED, length: 16, value: 9007199254740992n }));
+	expect(next("0400000000000000000UL", 0)).toEqual(expectedToken({ type: TK_INTEGER_EXTENDED, length: 21, flags: FL_UNSIGNED | FL_LONG, value: 0o400000000000000000n }));
+	expect(next("0x20000000000000L", 0)).toEqual(expectedToken({ type: TK_INTEGER_EXTENDED, length: 17, flags: FL_LONG, value: 0x20000000000000n }));
 	expect(next("9007199254740993", 0)).toEqual(expectedToken({ type: TK_INTEGER_EXTENDED, length: 16, value: 9007199254740993n }));
 	expect(next("0400000000000000001", 0)).toEqual(expectedToken({ type: TK_INTEGER_EXTENDED, length: 19, value: 0o0400000000000000001n }));
 	expect(next("0x20000000000001", 0)).toEqual(expectedToken({ type: TK_INTEGER_EXTENDED, length: 16, value: 0x20000000000001n }));
@@ -404,6 +408,7 @@ test("next returns TK_INTEGER_EXTENDED", () => {
 });
 
 test("next returns TK_FLOATING_POINT", () => {
+	const long_fraction = `0.${"1".repeat(400)}`;
 	expect(next("0.5", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 3, value: 0.5 }));
 	expect(next("1e2", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 3, value: 100 }));
 	expect(next("1.2", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 3, value: 1.2 }));
@@ -415,6 +420,8 @@ test("next returns TK_FLOATING_POINT", () => {
 	expect(next("9007199254740991.", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 17, value: 9007199254740991 }));
 	expect(next("9007199254740993.", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 17, value: 9007199254740992 }));
 	expect(next("9007199254740\\\n993.0", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 20, value: 9007199254740992 }));
+	expect(next(long_fraction, 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: long_fraction.length, value: Number(long_fraction) }));
+	expect(next(".\\\n123", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 6, value: 0.123 }));
 	expect(next("1\\\n.\\\n2\\\ne\\\n+\\\n3\\\nf", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 19, flags: FL_FLOAT, value: 1.2e+3 }));
 	expect(next("1\\\n.\\\n2\\\ne\\\n-\\\n3\\\nl", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 19, flags: FL_LONG, value: 1.2e-3 }));
 });
