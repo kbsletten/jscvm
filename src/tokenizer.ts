@@ -554,7 +554,7 @@ export function next(source: string, index: number): Token {
 		case C_DOUBLE_QUOTE:
 			i++;
 			c = source.charCodeAt(i);
-			return next_string(source, index, i, c, false);
+			return next_string(source, index, i, c, 0);
 		case C_HASH:
 			i++;
 			c = source.charCodeAt(i);
@@ -600,7 +600,7 @@ export function next(source: string, index: number): Token {
 		case C_SINGLE_QUOTE:
 			i++;
 			c = source.charCodeAt(i);
-			return next_character(source, index, i, c, false);
+			return next_character(source, index, i, c, 0);
 		case C_LEFT_PAREN:
 			i++;
 			return simple_token(TK_LEFT_PAREN, index, i - index);
@@ -901,11 +901,11 @@ export function next(source: string, index: number): Token {
 				if (c === C_SINGLE_QUOTE) {
 					i++;
 					c = source.charCodeAt(i);
-					return next_character(source, index, i, c, true);
+					return next_character(source, index, i, c, FL_WIDE);
 				} else if (c === C_DOUBLE_QUOTE) {
 					i++;
 					c = source.charCodeAt(i);
-					return next_string(source, index, i, c, true);
+					return next_string(source, index, i, c, FL_WIDE);
 				}
 				if ((splice_index = skip_splice(source, i, c)) !== i) {
 					i = splice_index;
@@ -1418,10 +1418,9 @@ function next_exponent(source: string, index: number, i: number, c: number, valu
 
 function next_float_suffix(source: string, index: number, i: number, c: number, value: number): Token {
 	let splice_index: number;
-	let float = false;
-	let long = false;
+	let flags = 0;
 	if (isFloatSuffix(c)) {
-		float = true;
+		flags |= FL_FLOAT;
 		i++;
 		c = source.charCodeAt(i);
 		if ((splice_index = skip_splice(source, i, c)) !== i) {
@@ -1429,7 +1428,7 @@ function next_float_suffix(source: string, index: number, i: number, c: number, 
 			c = source.charCodeAt(i);
 		}
 	} else if (isLongSuffix(c)) {
-		long = true;
+		flags |= FL_LONG;
 		i++;
 		c = source.charCodeAt(i);
 		if ((splice_index = skip_splice(source, i, c)) !== i) {
@@ -1443,7 +1442,7 @@ function next_float_suffix(source: string, index: number, i: number, c: number, 
 	if (c === C_PERIOD || c === C_UNDERSCORE || (c >= C_UPPER_A && c <= C_UPPER_Z) || (c >= C_LOWER_A && c <= C_LOWER_Z)) {
 		return next_invalid_preprocessing_number(source, index, i, c);
 	}
-	return floating_token(index, i - index, (float ? FL_FLOAT : 0) | (long ? FL_LONG : 0), value);
+	return floating_token(index, i - index, flags, value);
 }
 
 function next_hexadecimal(source: string, index: number, i: number, c: number, slice_start: number, digits: string | null): Token {
@@ -1595,22 +1594,21 @@ function next_octal_bigint(source: string, index: number, i: number, c: number, 
 }
 
 function next_integer(source: string, index: number, i: number, c: number, value: number): Token {
-	let unsigned = false;
-	let long = false;
+	let flags = 0;
 	let splice_index: number;
 	let suffix_count = 0;
 	while (true) {
 		if (isUnsignedSuffix(c)) {
-			if (unsigned) {
+			if (flags & FL_UNSIGNED) {
 				return next_invalid_preprocessing_number(source, index, i, c);
 			}
-			unsigned = true;
+			flags |= FL_UNSIGNED;
 			suffix_count++;
 			i++;
 			c = source.charCodeAt(i);
 			while (true) {
 				if (isLongSuffix(c)) {
-					long = true;
+					flags |= FL_LONG;
 					suffix_count++;
 					i++;
 					c = source.charCodeAt(i);
@@ -1622,16 +1620,16 @@ function next_integer(source: string, index: number, i: number, c: number, value
 				break;
 			}
 		} else if (isLongSuffix(c)) {
-			if (long) {
+			if (flags & FL_LONG) {
 				return next_invalid_preprocessing_number(source, index, i, c);
 			}
-			long = true;
+			flags |= FL_LONG;
 			suffix_count++;
 			i++;
 			c = source.charCodeAt(i);
 			while (true) {
 				if (isUnsignedSuffix(c)) {
-					unsigned = true;
+					flags |= FL_UNSIGNED;
 					suffix_count++;
 					i++;
 					c = source.charCodeAt(i);
@@ -1655,27 +1653,26 @@ function next_integer(source: string, index: number, i: number, c: number, value
 	if (c === C_PERIOD || isIdentifier(c)) {
 		return next_invalid_preprocessing_number(source, index, i, c);
 	}
-	return integer_token(index, i - index, (unsigned ? FL_UNSIGNED : 0) | (long ? FL_LONG : 0), value);
+	return integer_token(index, i - index, flags, value);
 }
 
 function next_integer_bigint(source: string, index: number, i: number, c: number, radix: 8 | 10 | 16, slice_start: number, digits: string | null): Token {
 	const digits_end = i;
-	let unsigned = false;
-	let long = false;
+	let flags = 0;
 	let splice_index: number;
 	let suffix_count = 0;
 	while (true) {
 		if (isUnsignedSuffix(c)) {
-			if (unsigned) {
+			if (flags & FL_UNSIGNED) {
 				return next_invalid_preprocessing_number(source, index, i, c);
 			}
-			unsigned = true;
+			flags |= FL_UNSIGNED;
 			suffix_count++;
 			i++;
 			c = source.charCodeAt(i);
 			while (true) {
 				if (isLongSuffix(c)) {
-					long = true;
+					flags |= FL_LONG;
 					suffix_count++;
 					i++;
 					c = source.charCodeAt(i);
@@ -1687,16 +1684,16 @@ function next_integer_bigint(source: string, index: number, i: number, c: number
 				break;
 			}
 		} else if (isLongSuffix(c)) {
-			if (long) {
+			if (flags & FL_LONG) {
 				return next_invalid_preprocessing_number(source, index, i, c);
 			}
-			long = true;
+			flags |= FL_LONG;
 			suffix_count++;
 			i++;
 			c = source.charCodeAt(i);
 			while (true) {
 				if (isUnsignedSuffix(c)) {
-					unsigned = true;
+					flags |= FL_UNSIGNED;
 					suffix_count++;
 					i++;
 					c = source.charCodeAt(i);
@@ -1725,7 +1722,7 @@ function next_integer_bigint(source: string, index: number, i: number, c: number
 	if (radix === 8) {
 		normalized = `0o${number.slice(1)}`;
 	}
-	return integer_extended_token(index, i - index, (unsigned ? FL_UNSIGNED : 0) | (long ? FL_LONG : 0), BigInt(normalized));
+	return integer_extended_token(index, i - index, flags, BigInt(normalized));
 }
 
 function next_hash(source: string, index: number, i: number, c: number): Token {
@@ -1791,7 +1788,7 @@ function next_pipe(source: string, index: number, i: number, c: number): Token {
 	return simple_token(TK_BITWISE_OR, index, i - index);
 }
 
-function next_string(source: string, index: number, i: number, c: number, wide: boolean): Token {
+function next_string(source: string, index: number, i: number, c: number, flags: number): Token {
 	const ST_STRING = 0;
 	const ST_ESCAPE = 1;
 	const ST_END = 2;
@@ -1814,7 +1811,7 @@ function next_string(source: string, index: number, i: number, c: number, wide: 
 						value += source.substring(slice_start, i);
 					}
 					i++;
-					return string_token(TK_STRING, index, i - index, (wide ? FL_WIDE : 0), value);
+					return string_token(TK_STRING, index, i - index, flags, value);
 				} else if (c === C_CARRIAGE_RETURN || c === C_LINE_FEED) {
 					i++;
 					return simple_token(TK_NONE, index, i - index);
@@ -2022,7 +2019,7 @@ function next_string(source: string, index: number, i: number, c: number, wide: 
 	}
 }
 
-function next_character(source: string, index: number, i: number, c: number, wide: boolean): Token {
+function next_character(source: string, index: number, i: number, c: number, flags: number): Token {
 	const ST_CHAR = 0;
 	const ST_ESCAPE = 1;
 	const ST_END = 2;
@@ -2239,7 +2236,7 @@ function next_character(source: string, index: number, i: number, c: number, wid
 				}
 				if (c === C_SINGLE_QUOTE) {
 					i++;
-					return string_token(TK_CHARACTER, index, i - index, wide ? FL_WIDE : 0, value);
+					return string_token(TK_CHARACTER, index, i - index, flags, value);
 				}
 				if ((splice_index = skip_splice(source, i, c)) !== i) {
 					i = splice_index;
