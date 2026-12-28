@@ -1728,16 +1728,19 @@ function next_string(source: string, index: number, i: number, c: number, flags:
 			while (true) {
 				if (i >= source.length) {
 					return simple_token(TK_NONE, index, i - index);
-				} else if (c === C_DOUBLE_QUOTE) {
+				}
+				switch (c) {
+				case C_DOUBLE_QUOTE:
 					if (slice_start !== i) {
 						value += source.substring(slice_start, i);
 					}
 					i++;
 					return string_token(TK_STRING, index, i - index, flags, value);
-				} else if (c === C_CARRIAGE_RETURN || c === C_LINE_FEED) {
+				case C_CARRIAGE_RETURN:
+				case C_LINE_FEED:
 					i++;
 					return simple_token(TK_NONE, index, i - index);
-				} else if (c === C_BACKSLASH) {
+				case C_BACKSLASH:
 					if (slice_start !== i) {
 						value += source.substring(slice_start, i);
 					}
@@ -1757,20 +1760,7 @@ function next_string(source: string, index: number, i: number, c: number, flags:
 					}
 					state = ST_ESCAPE;
 					continue state_loop;
-				} else if (isHighSurrogate(c)) {
-					i++;
-					c = source.charCodeAt(i);
-					if (!isLowSurrogate(c)) {
-						return simple_token(TK_NONE, index, i - index);
-					}
-					i++;
-					c = source.charCodeAt(i);
-				} else if (isLowSurrogate(c)) {
-					return simple_token(TK_NONE, index, i - index);
-				} else if (c !== C_QUESTION) {
-					i++;
-					c = source.charCodeAt(i);
-				} else {
+				case C_QUESTION: {
 					const trigraph = trigraph_replacement(source, i);
 					if (trigraph === TR_NONE) {
 						i++;
@@ -1801,6 +1791,24 @@ function next_string(source: string, index: number, i: number, c: number, flags:
 					}
 					state = trigraph === TR_BACKSLASH ? ST_ESCAPE : ST_STRING;
 					continue state_loop;
+				}
+				default:
+					if (c < 0xD800 || c > 0xDFFF) {
+						i++;
+						c = source.charCodeAt(i);
+						continue;
+					}
+					if (c <= 0xDBFF) {
+						i++;
+						c = source.charCodeAt(i);
+						if (!isLowSurrogate(c)) {
+							return simple_token(TK_NONE, index, i - index);
+						}
+						i++;
+						c = source.charCodeAt(i);
+					} else {
+						return simple_token(TK_NONE, index, i - index);
+					}
 				}
 			}
 		case ST_ESCAPE:
