@@ -2,6 +2,7 @@ import { test, expect } from 'vitest';
 import {
 	next,
 	next_include,
+	tokenize,
 	TK_NONE,
 	TK_AUTO,
 	TK_BREAK,
@@ -391,9 +392,15 @@ test("next returns TK_INTEGER", () => {
 });
 
 test("next returns TK_INTEGER_EXTENDED", () => {
+	const chained_splices = `9${"0\\\n".repeat(20)}007199254740993`;
 	expect(next("9007199254740993", 0)).toEqual(expectedToken({ type: TK_INTEGER_EXTENDED, length: 16, value: 9007199254740993n }));
 	expect(next("0400000000000000001", 0)).toEqual(expectedToken({ type: TK_INTEGER_EXTENDED, length: 19, value: 0o0400000000000000001n }));
 	expect(next("0x20000000000001", 0)).toEqual(expectedToken({ type: TK_INTEGER_EXTENDED, length: 16, value: 0x20000000000001n }));
+	expect(next("9007199254740\\\n993", 0)).toEqual(expectedToken({ type: TK_INTEGER_EXTENDED, length: 18, value: 9007199254740993n }));
+	expect(next("04000000000000??/\n00001", 0)).toEqual(expectedToken({ type: TK_INTEGER_EXTENDED, length: 23, value: 0o0400000000000000001n }));
+	expect(next("0x2000000000\\\n0001", 0)).toEqual(expectedToken({ type: TK_INTEGER_EXTENDED, length: 18, value: 0x20000000000001n }));
+	expect(next("0\\\nx20000000000001", 0)).toEqual(expectedToken({ type: TK_INTEGER_EXTENDED, length: 18, value: 0x20000000000001n }));
+	expect(next(chained_splices, 0)).toEqual(expectedToken({ type: TK_INTEGER_EXTENDED, length: chained_splices.length, value: BigInt(`9${"0".repeat(20)}007199254740993`) }));
 });
 
 test("next returns TK_FLOATING_POINT", () => {
@@ -407,6 +414,7 @@ test("next returns TK_FLOATING_POINT", () => {
 	expect(next(".123", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 4, value: 0.123 }));
 	expect(next("9007199254740991.", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 17, value: 9007199254740991 }));
 	expect(next("9007199254740993.", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 17, value: 9007199254740992 }));
+	expect(next("9007199254740\\\n993.0", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 20, value: 9007199254740992 }));
 	expect(next("1\\\n.\\\n2\\\ne\\\n+\\\n3\\\nf", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 19, flags: FL_FLOAT, value: 1.2e+3 }));
 	expect(next("1\\\n.\\\n2\\\ne\\\n-\\\n3\\\nl", 0)).toEqual(expectedToken({ type: TK_FLOATING_POINT, length: 19, flags: FL_LONG, value: 1.2e-3 }));
 });
@@ -754,4 +762,16 @@ test("next_include falls back to ordinary preprocessing tokens", () => {
 	expect(next_include("HEADER", 0)).toEqual(expectedToken({ type: TK_IDENTIFIER, length: 6, value: "HEADER" }));
 	expect(next_include(" <stdio.h>", 0)).toEqual(expectedToken({ type: TK_WHITESPACE, length: 1 }));
 	expect(next_include("L<stdio.h>", 0)).toEqual(expectedToken({ type: TK_IDENTIFIER, length: 1, value: "L" }));
+});
+
+test("tokenize iterates through EOF and closes", () => {
+	const iterator = tokenize("a");
+	expect(iterator.next()).toEqual({ done: false, value: expectedToken({ type: TK_IDENTIFIER, length: 1, value: "a" }) });
+	expect(iterator.next()).toEqual({ done: false, value: expectedToken({ type: TK_EOF, offset: 1 }) });
+	expect(iterator.next()).toEqual({ done: true, value: undefined });
+
+	const closed = tokenize("a b");
+	expect(closed.next().done).toBe(false);
+	expect(closed.return()).toEqual({ done: true, value: undefined });
+	expect(closed.next()).toEqual({ done: true, value: undefined });
 });
