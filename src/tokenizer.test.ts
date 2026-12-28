@@ -159,6 +159,8 @@ test("next returns TK_IDENTIFIER", () => {
 	expect(next("ABC", 0)).toEqual(expectedToken({ type: TK_IDENTIFIER, length: 3, value: "ABC" }));
 	expect(next("a1", 0)).toEqual(expectedToken({ type: TK_IDENTIFIER, length: 2, value: "a1" }));
 	expect(next("\\\na\\\n", 0)).toEqual(expectedToken({ type: TK_IDENTIFIER, length: 5, value: "a" }));
+	expect(next("\\\nL\\\nfoo", 0)).toEqual(expectedToken({ type: TK_IDENTIFIER, length: 8, value: "Lfoo" }));
+	expect(next("??/\nL??/\nfoo", 0)).toEqual(expectedToken({ type: TK_IDENTIFIER, length: 12, value: "Lfoo" }));
 });
 
 test("next returns TK_IF", () => {
