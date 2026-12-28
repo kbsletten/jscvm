@@ -111,6 +111,7 @@ import {
 	FL_WIDE,
 	FL_LOCAL,
 	type Token,
+	type TokenType,
 } from './tokenizer';
 
 function expectedToken(overrides: Partial<Token> = {}): Token {
@@ -718,6 +719,12 @@ test("next returns TK_CHARACTER", () => {
 	expect(next("'\\x1\\\nF600'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 11, value: String.fromCodePoint(0x1F600) }));
 	expect(next("'\\x20000000000000'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 18, value: String.fromCharCode(Number("0x20000000000000")) }));
 	expect(next("'??='", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, value: String.fromCodePoint(0x23) }));
+	expect(next("'\\\na'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, value: "a" }));
+	expect(next("'\\\r\na'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 6, value: "a" }));
+	expect(next("'??/\na'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 7, value: "a" }));
+	expect(next("'a\\\n\\\nb'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 8, value: "ab" }));
+	expect(next("'\\??/\nn'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 8, value: "\n" }));
+	expect(next("'\\??/n'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 7, value: "\\n" }));
 });
 
 test("next returns TK_STRING", () => {
@@ -739,6 +746,10 @@ test("next returns TK_STRING", () => {
 	expect(next('"\\x4\\\n1"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 8, value: "A" }));
 	expect(next('L\\\n"ABC"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 8, flags: FL_WIDE, value: "ABC" }));
 	expect(next('"??="', 0)).toEqual(expectedToken({ type: TK_STRING, length: 5, value: "#" }));
+	expect(next('"\\\nA"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 5, value: "A" }));
+	expect(next('"A\\\n\\\nB"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 8, value: "AB" }));
+	expect(next('"\\??/\nn"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 8, value: "\n" }));
+	expect(next('"\\??/n"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 7, value: "\\n" }));
 });
 
 test("next returns TK_EOF", () => {
@@ -755,15 +766,16 @@ test("next returns TK_EOF", () => {
 test("next_include returns TK_NONE", () => {
 	expect(next_include("<stdio.h", 0)).toEqual(expectedToken({ length: 8 }));
 	expect(next_include('"local.h\nrest', 0)).toEqual(expectedToken({ length: 9 }));
+	expect(next_include("<>", 0)).toEqual(expectedToken({ length: 2 }));
+	expect(next_include('""', 0)).toEqual(expectedToken({ length: 2 }));
 });
 
 test("next_include returns TK_HEADER_NAME", () => {
 	expect(next_include("<stdio.h>", 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 9, value: "stdio.h" }));
 	expect(next_include('"local/path.h"', 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 14, flags: FL_LOCAL, value: "local/path.h" }));
-	expect(next_include("<>", 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 2, value: "" }));
-	expect(next_include('""', 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 2, flags: FL_LOCAL, value: "" }));
 	expect(next_include("\\\n<local.h>", 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 11, value: "local.h" }));
 	expect(next_include("<local\\\n/path.h>", 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 16, value: "local/path.h" }));
+	expect(next_include("<local.h\\\n>", 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 11, value: "local.h" }));
 	expect(next_include("<local??/\n/path.h>", 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 18, value: "local/path.h" }));
 	expect(next_include("<hash??=table>", 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 14, value: "hash#table" }));
 	expect(next_include("<foo/*comment*/bar>", 0)).toEqual(expectedToken({ type: TK_HEADER_NAME, length: 19, value: "foo/*comment*/bar" }));

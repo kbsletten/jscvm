@@ -151,6 +151,7 @@ export type TokenType =
 	| typeof TK_UNSIGNED
 	| typeof TK_VOLATILE
 	| typeof TK_INTEGER
+	| typeof TK_INTEGER_EXTENDED
 	| typeof TK_FLOATING_POINT
 	| typeof TK_QUESTION
 	| typeof TK_STRINGIZE
@@ -229,7 +230,7 @@ type StringTokenType =
 	| typeof TK_STRING
 	| typeof TK_HEADER_NAME;
 
-type SimpleTokenType = Exclude<TokenType, StringTokenType | typeof TK_INTEGER | typeof TK_FLOATING_POINT>;
+type SimpleTokenType = Exclude<TokenType, StringTokenType | typeof TK_INTEGER | typeof TK_INTEGER_EXTENDED | typeof TK_FLOATING_POINT>;
 
 export type Token =
 	|	{
@@ -1036,6 +1037,9 @@ function next_header_name(source: string, index: number, i: number, c: number, c
 			return simple_token(TK_NONE, index, i - index);
 		}
 		if (c === closing_delimiter) {
+			if (value.length === 0 && i === slice_start) {
+				return simple_token(TK_NONE, index, i + 1 - index);
+			}
 			value += source.slice(slice_start, i);
 			return string_token(TK_HEADER_NAME, index, i + 1 - index, closing_delimiter === C_DOUBLE_QUOTE ? FL_LOCAL : 0, value);
 		}
@@ -1624,19 +1628,24 @@ function next_string(source: string, index: number, i: number, c: number, flags:
 				} else if (c === C_CARRIAGE_RETURN || c === C_LINE_FEED) {
 					i++;
 					return simple_token(TK_NONE, index, i - index);
-				} else if ((splice_index = skip_splice(source, i, c)) !== i) {
-					if (slice_start !== i) {
-						value += source.substring(slice_start, i);
-					}
-					slice_start = i = splice_index;
-					c = source.charCodeAt(i);
-					continue;
 				} else if (c === C_BACKSLASH) {
 					if (slice_start !== i) {
 						value += source.substring(slice_start, i);
 					}
 					i++;
 					c = source.charCodeAt(i);
+					if (c === C_LINE_FEED) {
+						i++;
+						c = source.charCodeAt(i);
+						slice_start = i;
+						continue;
+					} else if (c === C_CARRIAGE_RETURN) {
+						i++;
+						if (source.charCodeAt(i) === C_LINE_FEED) i++;
+						c = source.charCodeAt(i);
+						slice_start = i;
+						continue;
+					}
 					state = ST_ESCAPE;
 					continue state_loop;
 				} else if (isHighSurrogate(c)) {
@@ -1786,17 +1795,12 @@ function next_string(source: string, index: number, i: number, c: number, flags:
 					c = source.charCodeAt(i);
 					state = ST_END;
 					continue state_loop;
-				} else if (c === C_BACKSLASH || c === C_SINGLE_QUOTE || c === C_DOUBLE_QUOTE || c === C_QUESTION) {
+				} else if (c === C_BACKSLASH || c === C_SINGLE_QUOTE || c === C_DOUBLE_QUOTE) {
 					character = c;
 					i++;
 					c = source.charCodeAt(i);
 					state = ST_END;
 					continue state_loop;
-				}
-				if ((splice_index = skip_splice(source, i, c)) !== i) {
-					i = splice_index;
-					c = source.charCodeAt(i);
-					continue;
 				}
 				if (c !== C_QUESTION) {
 					break;
@@ -1812,10 +1816,10 @@ function next_string(source: string, index: number, i: number, c: number, flags:
 				i += 3;
 				c = source.charCodeAt(i);
 				if (trigraph === TR_BACKSLASH) {
-					character = C_BACKSLASH;
 					if (c === C_LINE_FEED) {
 						i++;
 						c = source.charCodeAt(i);
+						continue;
 					} else if (c === C_CARRIAGE_RETURN) {
 						i++;
 						c = source.charCodeAt(i);
@@ -1823,7 +1827,9 @@ function next_string(source: string, index: number, i: number, c: number, flags:
 							i++;
 							c = source.charCodeAt(i);
 						}
+						continue;
 					}
+					character = C_BACKSLASH;
 				} else {
 					character = TRIGRAPHS.charCodeAt(trigraph);
 				}
@@ -1861,6 +1867,16 @@ function next_character(source: string, index: number, i: number, c: number, fla
 			if (c === C_BACKSLASH) {
 				i++;
 				c = source.charCodeAt(i);
+				if (c === C_LINE_FEED) {
+					i++;
+					c = source.charCodeAt(i);
+					continue;
+				} else if (c === C_CARRIAGE_RETURN) {
+					i++;
+					if (source.charCodeAt(i) === C_LINE_FEED) i++;
+					c = source.charCodeAt(i);
+					continue;
+				}
 				state = ST_ESCAPE;
 				continue state_loop;
 			} else if (c === C_SINGLE_QUOTE) {
@@ -1882,10 +1898,6 @@ function next_character(source: string, index: number, i: number, c: number, fla
 			} else if (c === C_CARRIAGE_RETURN || c === C_LINE_FEED) {
 				i++;
 				return simple_token(TK_NONE, index, i - index);
-			} else if ((splice_index = skip_splice(source, i, c)) !== i) {
-				i = splice_index;
-				c = source.charCodeAt(i);
-				continue;
 			} else if (c !== C_QUESTION) {
 				character = c;
 				i++;
@@ -2020,17 +2032,12 @@ function next_character(source: string, index: number, i: number, c: number, fla
 					c = source.charCodeAt(i);
 					state = ST_END;
 					continue state_loop;
-				} else if (c === C_BACKSLASH || c === C_SINGLE_QUOTE || c === C_DOUBLE_QUOTE || c === C_QUESTION) {
+				} else if (c === C_BACKSLASH || c === C_SINGLE_QUOTE || c === C_DOUBLE_QUOTE) {
 					character = c;
 					i++;
 					c = source.charCodeAt(i);
 					state = ST_END;
 					continue state_loop;
-				}
-				if ((splice_index = skip_splice(source, i, c)) !== i) {
-					i = splice_index;
-					c = source.charCodeAt(i);
-					continue;
 				}
 				if (c !== C_QUESTION) {
 					break;
@@ -2046,15 +2053,17 @@ function next_character(source: string, index: number, i: number, c: number, fla
 				i += 3;
 				c = source.charCodeAt(i);
 				if (trigraph === TR_BACKSLASH) {
-					character = C_BACKSLASH;
 					if (c === C_LINE_FEED) {
 						i++;
 						c = source.charCodeAt(i);
+						continue;
 					} else if (c === C_CARRIAGE_RETURN) {
 						i++;
 						if (source.charCodeAt(i) === C_LINE_FEED) i++;
 						c = source.charCodeAt(i);
+						continue;
 					}
+					character = C_BACKSLASH;
 				} else {
 					character = TRIGRAPHS.charCodeAt(trigraph);
 				}
@@ -2072,11 +2081,6 @@ function next_character(source: string, index: number, i: number, c: number, fla
 				if (c === C_SINGLE_QUOTE) {
 					i++;
 					return string_token(TK_CHARACTER, index, i - index, flags, value);
-				}
-				if ((splice_index = skip_splice(source, i, c)) !== i) {
-					i = splice_index;
-					c = source.charCodeAt(i);
-					continue;
 				}
 				state = ST_CHAR;
 				continue state_loop;
