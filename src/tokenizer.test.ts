@@ -714,6 +714,9 @@ test("next returns TK_CHARACTER", () => {
 	expect(next("L'ab'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, flags: FL_WIDE, value: String.fromCodePoint(...[97, 98]) }));
 	expect(next("'a\\142c'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 8, value: String.fromCodePoint(...[97, 98, 99]) }));
 	expect(next("L'a\\142c'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 9, flags: FL_WIDE, value: String.fromCodePoint(...[97, 98, 99]) }));
+	expect(next("'\\1\\\n42'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 8, value: String.fromCodePoint(0o142) }));
+	expect(next("'\\x1\\\nF600'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 11, value: String.fromCodePoint(0x1F600) }));
+	expect(next("'\\x20000000000000'", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 18, value: String.fromCharCode(Number("0x20000000000000")) }));
 	expect(next("'??='", 0)).toEqual(expectedToken({ type: TK_CHARACTER, length: 5, value: String.fromCodePoint(0x23) }));
 });
 
@@ -725,6 +728,9 @@ test("next returns TK_STRING", () => {
 	expect(next('"😀"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 4, value: "😀" }));
 	expect(next('"A\\142C"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 8, value: "AbC" }));
 	expect(next('"A\\x1F600"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 10, value: "A😀" }));
+	expect(next('"\\1\\\n42"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 8, value: "b" }));
+	expect(next('"\\x1\\\nF600"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 11, value: "😀" }));
+	expect(next('"\\x20000000000000"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 18, value: String.fromCharCode(Number("0x20000000000000")) }));
 	expect(next('"\\a\\b\\f\\n\\r\\t\\v"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 16, value: "\x07\b\f\n\r\t\v" }));
 	expect(next('"\\\\\\\'\\"\\?"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 10, value: "\\'\"?" }));
 	expect(next('"??/n"', 0)).toEqual(expectedToken({ type: TK_STRING, length: 6, value: "\n" }));

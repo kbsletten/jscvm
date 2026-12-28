@@ -438,13 +438,6 @@ function isHexadecimal(c: number): boolean {
 	return (c >= C_DIGIT_0 && c <= C_DIGIT_9) || (c >= C_LOWER_A && c <= C_LOWER_F) || (c >= C_UPPER_A && c <= C_UPPER_F);
 }
 
-function hexValue(c: number): number {
-	if (c >= C_DIGIT_0 && c <= C_DIGIT_9) return c - C_DIGIT_0;
-	if (c >= C_LOWER_A && c <= C_LOWER_F) return c - C_LOWER_A + 10;
-	if (c >= C_UPPER_A && c <= C_UPPER_F) return c - C_UPPER_A + 10;
-	return 0;
-}
-
 function isOctal(c: number): boolean {
 	return c >= C_DIGIT_0 && c <= C_DIGIT_7;
 }
@@ -1282,7 +1275,7 @@ function next_invalid_preprocessing_number(source: string, index: number, i: num
 			c = source.charCodeAt(i);
 			continue;
 		}
-		if (isDecimal(c) || isIdentifier(c) || c === C_UNDERSCORE || c === C_PERIOD) {
+		if (isDecimal(c) || isIdentifier(c) || c === C_PERIOD) {
 			previous_was_exponent = c === C_LOWER_E || c === C_UPPER_E;
 			i++;
 			c = source.charCodeAt(i);
@@ -1391,10 +1384,10 @@ function next_float_suffix(source: string, index: number, i: number, c: number, 
 	if (isFloatSuffix(c) || isLongSuffix(c)) {
 		return next_invalid_preprocessing_number(source, index, i, c);
 	}
-	if (c === C_PERIOD || c === C_UNDERSCORE || (c >= C_UPPER_A && c <= C_UPPER_Z) || (c >= C_LOWER_A && c <= C_LOWER_Z)) {
+	if (c === C_PERIOD || isIdentifier(c)) {
 		return next_invalid_preprocessing_number(source, index, i, c);
 	}
-	const number = number_spelling(source, slice_start, digits_end, digits);
+	const number = digits === null ? source.slice(slice_start, digits_end) : digits + source.slice(slice_start, digits_end);
 	return floating_token(index, i - index, flags, Number(number));
 }
 
@@ -1418,7 +1411,7 @@ function next_hexadecimal(source: string, index: number, i: number, c: number, s
 	if (digit_count === 0) {
 		return next_invalid_preprocessing_number(source, index, i, c);
 	}
-	if (c === C_PERIOD || c === C_UNDERSCORE || (c >= C_UPPER_A && c <= C_UPPER_Z) || (c >= C_LOWER_A && c <= C_LOWER_Z)) {
+	if (c === C_PERIOD || isIdentifier(c)) {
 		if (!isUnsignedSuffix(c) && !isLongSuffix(c)) {
 			return next_invalid_preprocessing_number(source, index, i, c);
 		}
@@ -1461,7 +1454,7 @@ function next_octal(source: string, index: number, i: number, c: number): Token 
 		c = source.charCodeAt(i);
 		return next_exponent(source, index, i, c, slice_start, digits);
 	}
-	if (c === C_UNDERSCORE || (c >= C_UPPER_A && c <= C_UPPER_Z) || (c >= C_LOWER_A && c <= C_LOWER_Z)) {
+	if (isIdentifier(c)) {
 		if (!isUnsignedSuffix(c) && !isLongSuffix(c)) {
 			return next_invalid_preprocessing_number(source, index, i, c);
 		}
@@ -1530,8 +1523,8 @@ function next_integer(source: string, index: number, i: number, c: number, radix
 	if (c === C_PERIOD || isIdentifier(c)) {
 		return next_invalid_preprocessing_number(source, index, i, c);
 	}
-	const number = number_spelling(source, slice_start, digits_end, digits);
-	let normalized = number;
+	const number = digits === null ? source.slice(slice_start, digits_end) : digits + source.slice(slice_start, digits_end);
+		let normalized = number;
 	if (radix === 8 && number.length > 1) {
 		normalized = `0o${number.slice(1)}`;
 	}
@@ -1696,39 +1689,48 @@ function next_string(source: string, index: number, i: number, c: number, flags:
 			while (true) {
 				if (isOctal(c)) {
 					let digits = 1;
-					character = c - C_DIGIT_0;
+					let escape_digits: string | null = null;
+					let escape_slice_start = i;
 					i++;
 					c = source.charCodeAt(i);
 					while (true) {
 						while (digits < 3 && isOctal(c)) {
-							character = (character << 3) + (c - C_DIGIT_0);
 							i++;
 							c = source.charCodeAt(i);
 							digits++;
 						}
 						if ((splice_index = skip_splice(source, i, c)) !== i) {
+							escape_digits = (escape_digits ?? "") + source.substring(escape_slice_start, i);
 							i = splice_index;
 							c = source.charCodeAt(i);
+							escape_slice_start = i;
 							continue;
 						}
 						break;
 					}
+					const number = escape_digits === null
+						? source.substring(escape_slice_start, i)
+						: escape_digits + source.substring(escape_slice_start, i);
+					character = Number(`0o${number}`);
 					state = ST_END;
 					continue state_loop;
 				} else if (c == C_LOWER_X) {
 					let digits = 0;
+					let escape_digits: string | null = null;
 					i++;
 					c = source.charCodeAt(i);
+					let escape_slice_start = i;
 					while (true) {
 						while (isHexadecimal(c)) {
-							character = (character << 4) + hexValue(c);
 							i++;
 							c = source.charCodeAt(i);
 							digits++;
 						}
 						if ((splice_index = skip_splice(source, i, c)) !== i) {
+							escape_digits = (escape_digits ?? "") + source.substring(escape_slice_start, i);
 							i = splice_index;
 							c = source.charCodeAt(i);
+							escape_slice_start = i;
 							continue;
 						}
 						break;
@@ -1736,6 +1738,10 @@ function next_string(source: string, index: number, i: number, c: number, flags:
 					if (!digits) {
 						return simple_token(TK_NONE, index, i - index);
 					}
+					const number = escape_digits === null
+						? source.substring(escape_slice_start, i)
+						: escape_digits + source.substring(escape_slice_start, i);
+					character = Number(`0x${number}`);
 					state = ST_END;
 					continue state_loop;
 				} else if (c === C_LOWER_A) {
@@ -1917,39 +1923,48 @@ function next_character(source: string, index: number, i: number, c: number, fla
 			while (true) {
 				if (isOctal(c)) {
 					let digits = 1;
-					character = c - C_DIGIT_0;
+					let escape_digits: string | null = null;
+					let escape_slice_start = i;
 					i++;
 					c = source.charCodeAt(i);
 					while (true) {
 						while (digits < 3 && isOctal(c)) {
-							character = (character << 3) + (c - C_DIGIT_0);
 							i++;
 							c = source.charCodeAt(i);
 							digits++;
 						}
 						if ((splice_index = skip_splice(source, i, c)) !== i) {
+							escape_digits = (escape_digits ?? "") + source.substring(escape_slice_start, i);
 							i = splice_index;
 							c = source.charCodeAt(i);
+							escape_slice_start = i;
 							continue;
 						}
 						break;
 					}
+					const number = escape_digits === null
+						? source.substring(escape_slice_start, i)
+						: escape_digits + source.substring(escape_slice_start, i);
+					character = Number(`0o${number}`);
 					state = ST_END;
 					continue state_loop;
 				} else if (c == C_LOWER_X) {
 					let digits = 0;
+					let escape_digits: string | null = null;
 					i++;
 					c = source.charCodeAt(i);
+					let escape_slice_start = i;
 					while (true) {
 						while (isHexadecimal(c)) {
-							character = (character << 4) + hexValue(c);
 							i++;
 							c = source.charCodeAt(i);
 							digits++;
 						}
 						if ((splice_index = skip_splice(source, i, c)) !== i) {
+							escape_digits = (escape_digits ?? "") + source.substring(escape_slice_start, i);
 							i = splice_index;
 							c = source.charCodeAt(i);
+							escape_slice_start = i;
 							continue;
 						}
 						break;
@@ -1957,6 +1972,10 @@ function next_character(source: string, index: number, i: number, c: number, fla
 					if (!digits) {
 						return simple_token(TK_NONE, index, i - index);
 					}
+					const number = escape_digits === null
+						? source.substring(escape_slice_start, i)
+						: escape_digits + source.substring(escape_slice_start, i);
+					character = Number(`0x${number}`);
 					state = ST_END;
 					continue state_loop;
 				} else if (c === C_LOWER_A) {
@@ -2182,10 +2201,6 @@ function simple_token(type: SimpleTokenType, offset: number, length: number): To
 
 function string_token(type: StringTokenType, offset: number, length: number, flags: number, svalue: string): Token {
 	return { type, offset, length, flags, value: svalue };
-}
-
-function number_spelling(source: string, slice_start: number, digits_end: number, digits: string | null): string {
-	return digits === null ? source.slice(slice_start, digits_end) : digits + source.slice(slice_start, digits_end);
 }
 
 function integer_token(offset: number, length: number, flags: number, ivalue: number): Token {
