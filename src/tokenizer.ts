@@ -1141,74 +1141,152 @@ function next_identifier(source: string, index: number, i: number, c: number): T
 
 // Lowercase keyword initials: abcdefgilprstuvw.
 const KEYWORD_INITIALS = 0x7E897F;
-const INTEGER_SMI_DECIMAL_PREFIX_MAX = 214748364;
 
 function identify_keyword(source: string, source_index: number, source_length: number, index: number, i: number): Token | null {
-	const first = source.charCodeAt(source_index) - C_LOWER_A;
-	if (source_length < 2 || source_length > 8 || first < 0 || first >= 26 || (KEYWORD_INITIALS & (1 << first)) === 0) {
+	const first = source.charCodeAt(source_index);
+	const initial = first - C_LOWER_A;
+	if (source_length < 2 || source_length > 8 || initial < 0 || initial >= 26 || (KEYWORD_INITIALS & (1 << initial)) === 0) {
 		return null;
 	}
 	switch (source_length) {
 	case 2:
-		if (source.startsWith("do", source_index)) return simple_token(TK_DO, index, i - index);
-		if (source.startsWith("if", source_index)) return simple_token(TK_IF, index, i - index);
+		switch (first) {
+		case C_LOWER_D:
+			if (source.startsWith("do", source_index)) return simple_token(TK_DO, index, i - index);
+			break;
+		case C_LOWER_I:
+			if (source.startsWith("if", source_index)) return simple_token(TK_IF, index, i - index);
+			break;
+		}
 		break;
 	case 3:
-		if (source.startsWith("for", source_index)) return simple_token(TK_FOR, index, i - index);
-		if (source.startsWith("int", source_index)) return simple_token(TK_INT, index, i - index);
+		switch (first) {
+		case C_LOWER_F:
+			if (source.startsWith("for", source_index)) return simple_token(TK_FOR, index, i - index);
+			break;
+		case C_LOWER_I:
+			if (source.startsWith("int", source_index)) return simple_token(TK_INT, index, i - index);
+			break;
+		}
 		break;
 	case 4:
-		if (source.startsWith("auto", source_index)) return simple_token(TK_AUTO, index, i - index);
-		if (source.startsWith("case", source_index)) return simple_token(TK_CASE, index, i - index);
-		if (source.startsWith("char", source_index)) return simple_token(TK_CHAR, index, i - index);
-		if (source.startsWith("elif", source_index)) return string_token(TK_ELIF, index, i - index, 0, "elif");
-		if (source.startsWith("else", source_index)) return simple_token(TK_ELSE, index, i - index);
-		if (source.startsWith("enum", source_index)) return simple_token(TK_ENUM, index, i - index);
-		if (source.startsWith("goto", source_index)) return simple_token(TK_GOTO, index, i - index);
-		if (source.startsWith("line", source_index)) return string_token(TK_LINE, index, i - index, 0, "line");
-		if (source.startsWith("long", source_index)) return simple_token(TK_LONG, index, i - index);
-		if (source.startsWith("void", source_index)) return simple_token(TK_VOID, index, i - index);
+		switch (first) {
+		case C_LOWER_A:
+			if (source.startsWith("auto", source_index)) return simple_token(TK_AUTO, index, i - index);
+			break;
+		case C_LOWER_C:
+			if (source.startsWith("case", source_index)) return simple_token(TK_CASE, index, i - index);
+			if (source.startsWith("char", source_index)) return simple_token(TK_CHAR, index, i - index);
+			break;
+		case C_LOWER_E:
+			if (source.startsWith("elif", source_index)) return string_token(TK_ELIF, index, i - index, 0, "elif");
+			if (source.startsWith("else", source_index)) return simple_token(TK_ELSE, index, i - index);
+			if (source.startsWith("enum", source_index)) return simple_token(TK_ENUM, index, i - index);
+			break;
+		case C_LOWER_G:
+			if (source.startsWith("goto", source_index)) return simple_token(TK_GOTO, index, i - index);
+			break;
+		case C_LOWER_L:
+			if (source.startsWith("line", source_index)) return string_token(TK_LINE, index, i - index, 0, "line");
+			if (source.startsWith("long", source_index)) return simple_token(TK_LONG, index, i - index);
+			break;
+		case C_LOWER_V:
+			if (source.startsWith("void", source_index)) return simple_token(TK_VOID, index, i - index);
+			break;
+		}
 		break;
 	case 5:
-		if (source.startsWith("break", source_index)) return simple_token(TK_BREAK, index, i - index);
-		if (source.startsWith("const", source_index)) return simple_token(TK_CONST, index, i - index);
-		if (source.startsWith("endif", source_index)) return string_token(TK_ENDIF, index, i - index, 0, "endif");
-		if (source.startsWith("error", source_index)) return string_token(TK_ERROR, index, i - index, 0, "error");
-		if (source.startsWith("float", source_index)) return simple_token(TK_FLOAT, index, i - index);
-		if (source.startsWith("ifdef", source_index)) return string_token(TK_IFDEF, index, i - index, 0, "ifdef");
-		if (source.startsWith("short", source_index)) return simple_token(TK_SHORT, index, i - index);
-		if (source.startsWith("undef", source_index)) return string_token(TK_UNDEF, index, i - index, 0, "undef");
-		if (source.startsWith("union", source_index)) return simple_token(TK_UNION, index, i - index);
-		if (source.startsWith("while", source_index)) return simple_token(TK_WHILE, index, i - index);
+		switch (first) {
+		case C_LOWER_B:
+			if (source.startsWith("break", source_index)) return simple_token(TK_BREAK, index, i - index);
+			break;
+		case C_LOWER_C:
+			if (source.startsWith("const", source_index)) return simple_token(TK_CONST, index, i - index);
+			break;
+		case C_LOWER_E:
+			if (source.startsWith("endif", source_index)) return string_token(TK_ENDIF, index, i - index, 0, "endif");
+			if (source.startsWith("error", source_index)) return string_token(TK_ERROR, index, i - index, 0, "error");
+			break;
+		case C_LOWER_F:
+			if (source.startsWith("float", source_index)) return simple_token(TK_FLOAT, index, i - index);
+			break;
+		case C_LOWER_I:
+			if (source.startsWith("ifdef", source_index)) return string_token(TK_IFDEF, index, i - index, 0, "ifdef");
+			break;
+		case C_LOWER_S:
+			if (source.startsWith("short", source_index)) return simple_token(TK_SHORT, index, i - index);
+			break;
+		case C_LOWER_U:
+			if (source.startsWith("undef", source_index)) return string_token(TK_UNDEF, index, i - index, 0, "undef");
+			if (source.startsWith("union", source_index)) return simple_token(TK_UNION, index, i - index);
+			break;
+		case C_LOWER_W:
+			if (source.startsWith("while", source_index)) return simple_token(TK_WHILE, index, i - index);
+			break;
+		}
 		break;
 	case 6:
-		if (source.startsWith("define", source_index)) return string_token(TK_DEFINE, index, i - index, 0, "define");
-		if (source.startsWith("double", source_index)) return simple_token(TK_DOUBLE, index, i - index);
-		if (source.startsWith("extern", source_index)) return simple_token(TK_EXTERN, index, i - index);
-		if (source.startsWith("ifndef", source_index)) return string_token(TK_IFNDEF, index, i - index, 0, "ifndef");
-		if (source.startsWith("pragma", source_index)) return string_token(TK_PRAGMA, index, i - index, 0, "pragma");
-		if (source.startsWith("return", source_index)) return simple_token(TK_RETURN, index, i - index);
-		if (source.startsWith("signed", source_index)) return simple_token(TK_SIGNED, index, i - index);
-		if (source.startsWith("sizeof", source_index)) return simple_token(TK_SIZEOF, index, i - index);
-		if (source.startsWith("static", source_index)) return simple_token(TK_STATIC, index, i - index);
-		if (source.startsWith("struct", source_index)) return simple_token(TK_STRUCT, index, i - index);
-		if (source.startsWith("switch", source_index)) return simple_token(TK_SWITCH, index, i - index);
+		switch (first) {
+		case C_LOWER_D:
+			if (source.startsWith("define", source_index)) return string_token(TK_DEFINE, index, i - index, 0, "define");
+			if (source.startsWith("double", source_index)) return simple_token(TK_DOUBLE, index, i - index);
+			break;
+		case C_LOWER_E:
+			if (source.startsWith("extern", source_index)) return simple_token(TK_EXTERN, index, i - index);
+			break;
+		case C_LOWER_I:
+			if (source.startsWith("ifndef", source_index)) return string_token(TK_IFNDEF, index, i - index, 0, "ifndef");
+			break;
+		case C_LOWER_P:
+			if (source.startsWith("pragma", source_index)) return string_token(TK_PRAGMA, index, i - index, 0, "pragma");
+			break;
+		case C_LOWER_R:
+			if (source.startsWith("return", source_index)) return simple_token(TK_RETURN, index, i - index);
+			break;
+		case C_LOWER_S:
+			if (source.startsWith("signed", source_index)) return simple_token(TK_SIGNED, index, i - index);
+			if (source.startsWith("sizeof", source_index)) return simple_token(TK_SIZEOF, index, i - index);
+			if (source.startsWith("static", source_index)) return simple_token(TK_STATIC, index, i - index);
+			if (source.startsWith("struct", source_index)) return simple_token(TK_STRUCT, index, i - index);
+			if (source.startsWith("switch", source_index)) return simple_token(TK_SWITCH, index, i - index);
+			break;
+		}
 		break;
 	case 7:
-		if (source.startsWith("default", source_index)) return simple_token(TK_DEFAULT, index, i - index);
-		if (source.startsWith("defined", source_index)) return string_token(TK_DEFINED, index, i - index, 0, "defined");
-		if (source.startsWith("include", source_index)) return string_token(TK_INCLUDE, index, i - index, 0, "include");
-		if (source.startsWith("typedef", source_index)) return simple_token(TK_TYPEDEF, index, i - index);
+		switch (first) {
+		case C_LOWER_D:
+			if (source.startsWith("default", source_index)) return simple_token(TK_DEFAULT, index, i - index);
+			if (source.startsWith("defined", source_index)) return string_token(TK_DEFINED, index, i - index, 0, "defined");
+			break;
+		case C_LOWER_I:
+			if (source.startsWith("include", source_index)) return string_token(TK_INCLUDE, index, i - index, 0, "include");
+			break;
+		case C_LOWER_T:
+			if (source.startsWith("typedef", source_index)) return simple_token(TK_TYPEDEF, index, i - index);
+			break;
+		}
 		break;
 	case 8:
-		if (source.startsWith("continue", source_index)) return simple_token(TK_CONTINUE, index, i - index);
-		if (source.startsWith("register", source_index)) return simple_token(TK_REGISTER, index, i - index);
-		if (source.startsWith("unsigned", source_index)) return simple_token(TK_UNSIGNED, index, i - index);
-		if (source.startsWith("volatile", source_index)) return simple_token(TK_VOLATILE, index, i - index);
+		switch (first) {
+		case C_LOWER_C:
+			if (source.startsWith("continue", source_index)) return simple_token(TK_CONTINUE, index, i - index);
+			break;
+		case C_LOWER_R:
+			if (source.startsWith("register", source_index)) return simple_token(TK_REGISTER, index, i - index);
+			break;
+		case C_LOWER_U:
+			if (source.startsWith("unsigned", source_index)) return simple_token(TK_UNSIGNED, index, i - index);
+			break;
+		case C_LOWER_V:
+			if (source.startsWith("volatile", source_index)) return simple_token(TK_VOLATILE, index, i - index);
+			break;
+		}
 		break;
 	}
 	return null;
 }
+
+const INTEGER_SMI_DECIMAL_PREFIX_MAX = 214748364;
 
 function next_decimal(source: string, index: number, i: number, c: number): Token {
 	let splice_index: number;
