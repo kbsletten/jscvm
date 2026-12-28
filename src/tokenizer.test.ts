@@ -386,6 +386,12 @@ test("next returns TK_INTEGER", () => {
 	expect(next("123LU", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 5, flags: FL_UNSIGNED | FL_LONG, value: 123 }));
 	expect(next("0123", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 4, value: 83 }));
 	expect(next("0x123", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 5, value: 0x123 }));
+	expect(next("2147483647", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 10, value: 2147483647 }));
+	expect(next("2147483648", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 10, value: 2147483648 }));
+	expect(next("017777777777", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 12, value: 2147483647 }));
+	expect(next("020000000000", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 12, value: 2147483648 }));
+	expect(next("0x7fffffff", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 10, value: 2147483647 }));
+	expect(next("0x80000000", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 10, value: 2147483648 }));
 	expect(next("9007199254740991", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 16, value: 9007199254740991 }));
 	expect(next("0377777777777777777", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 19, value: 0o377777777777777777 }));
 	expect(next("0x1fffffffffffff", 0)).toEqual(expectedToken({ type: TK_INTEGER, length: 16, value: 0x1fffffffffffff }));
