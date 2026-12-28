@@ -1310,32 +1310,6 @@ function next_number(source: string, index: number, i: number, c: number): Token
 	let flags = 0;
 	let splice_index: number;
 
-	const next_invalid = (): Token => {
-		let previous_was_exponent = false;
-		c = source.charCodeAt(i);
-		while (true) {
-			if ((splice_index = skip_splice(source, i, c)) !== i) {
-				i = splice_index;
-				c = source.charCodeAt(i);
-				continue;
-			}
-			if (isDecimal(c) || isIdentifier(c) || c === C_PERIOD) {
-				previous_was_exponent = c === C_LOWER_E || c === C_UPPER_E;
-				i++;
-				c = source.charCodeAt(i);
-				continue;
-			}
-			if (previous_was_exponent && (c === C_PLUS || c === C_MINUS)) {
-				previous_was_exponent = false;
-				i++;
-				c = source.charCodeAt(i);
-				continue;
-			}
-			break;
-		}
-		return simple_token(TK_NONE, index, i - index);
-	};
-
 	if (state === ST_INITIAL) {
 		const first_digit = c - C_DIGIT_0;
 		if (isDecimal(c)) {
@@ -1435,7 +1409,7 @@ function next_number(source: string, index: number, i: number, c: number): Token
 					state = ST_EXPONENT;
 					break;
 				default:
-					return next_invalid();
+					return next_invalid(source, index, i, c);
 				}
 				i++;
 			}
@@ -1450,7 +1424,7 @@ function next_number(source: string, index: number, i: number, c: number): Token
 		case C_LOWER_C:
 		case C_LOWER_D:
 			if (state !== ST_HEX_PREFIX && state !== ST_HEX) {
-				return next_invalid();
+				return next_invalid(source, index, i, c);
 			}
 			state = ST_HEX;
 			if (value !== -1) {
@@ -1474,7 +1448,7 @@ function next_number(source: string, index: number, i: number, c: number): Token
 				|| state === ST_DECIMAL || state === ST_FRACTION) {
 				state = ST_EXPONENT_SIGN;
 			} else {
-				return next_invalid();
+				return next_invalid(source, index, i, c);
 			}
 			i++;
 			break;
@@ -1482,7 +1456,7 @@ function next_number(source: string, index: number, i: number, c: number): Token
 		case C_UPPER_X:
 		case C_LOWER_X:
 			if (state !== ST_LEADING_ZERO) {
-				return next_invalid();
+				return next_invalid(source, index, i, c);
 			}
 			state = ST_HEX_PREFIX;
 			radix = 16;
@@ -1505,7 +1479,7 @@ function next_number(source: string, index: number, i: number, c: number): Token
 				flags |= FL_FLOAT;
 				state = ST_FLOAT_SUFFIX;
 			} else {
-				return next_invalid();
+				return next_invalid(source, index, i, c);
 			}
 			break;
 
@@ -1520,14 +1494,14 @@ function next_number(source: string, index: number, i: number, c: number): Token
 				state = ST_FRACTION;
 				i++;
 			} else {
-				return next_invalid();
+				return next_invalid(source, index, i, c);
 			}
 			break;
 
 		case C_PLUS:
 		case C_MINUS:
 			if (state !== ST_EXPONENT_SIGN) {
-				return next_invalid();
+				return next_invalid(source, index, i, c);
 			}
 			state = ST_EXPONENT_REQUIRED;
 			i++;
@@ -1550,7 +1524,7 @@ function next_number(source: string, index: number, i: number, c: number): Token
 				state = ST_INTEGER_SUFFIX;
 				break;
 			default:
-				return next_invalid();
+				return next_invalid(source, index, i, c);
 			}
 			break;
 
@@ -1577,12 +1551,12 @@ function next_number(source: string, index: number, i: number, c: number): Token
 				state = ST_FLOAT_SUFFIX;
 				break;
 			default:
-				return next_invalid();
+				return next_invalid(source, index, i, c);
 			}
 			break;
 
 		default:
-			return next_invalid();
+			return next_invalid(source, index, i, c);
 		}
 	}
 
@@ -1626,8 +1600,35 @@ function next_number(source: string, index: number, i: number, c: number): Token
 	case ST_NON_OCTAL_DECIMAL:
 	case ST_INITIAL:
 	default:
-		return next_invalid();
+		return next_invalid(source, index, i, c);
 	}
+}
+
+function next_invalid(source: string, index: number, i: number, c: number): Token {
+	let splice_index: number;
+	let previous_was_exponent = false;
+	c = source.charCodeAt(i);
+	while (true) {
+		if ((splice_index = skip_splice(source, i, c)) !== i) {
+			i = splice_index;
+			c = source.charCodeAt(i);
+			continue;
+		}
+		if (isDecimal(c) || isIdentifier(c) || c === C_PERIOD) {
+			previous_was_exponent = c === C_LOWER_E || c === C_UPPER_E;
+			i++;
+			c = source.charCodeAt(i);
+			continue;
+		}
+		if (previous_was_exponent && (c === C_PLUS || c === C_MINUS)) {
+			previous_was_exponent = false;
+			i++;
+			c = source.charCodeAt(i);
+			continue;
+		}
+		break;
+	}
+	return simple_token(TK_NONE, index, i - index);
 }
 
 function next_hash(source: string, index: number, i: number, c: number): Token {
