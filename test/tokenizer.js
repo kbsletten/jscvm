@@ -1,4 +1,4 @@
-import { next_include, tokenize } from '../dist/index.js';
+import { next, next_include, TK_EOF } from '../dist/index.js';
 
 const targetSize = 10_000_000;
 
@@ -43,10 +43,14 @@ function benchmark(name, bytes, run) {
 function testString(name, source) {
 	source = source.repeat(Math.ceil(targetSize / source.length));
 	benchmark(name, source.length, () => {
+		let index = 0;
 		let count = 0;
-		for (const token of tokenize(source)) {
+		let token;
+		do {
+			token = next(source, index);
+			index += token.length;
 			count++;
-		}
+		} while (token.type !== TK_EOF);
 		return count;
 	});
 }
