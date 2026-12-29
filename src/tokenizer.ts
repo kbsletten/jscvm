@@ -473,6 +473,7 @@ function combineSurrogates(high: number, low: number): number {
 
 export function next(source: string, index: number): Token {
 	let i = index;
+	let j: number;
 	let c = source.charCodeAt(i);
 	let splice_index: number;
 	main:
@@ -885,21 +886,24 @@ export function next(source: string, index: number): Token {
 		case C_UPPER_L:
 			i++;
 			c = source.charCodeAt(i);
+			j = i;
 			while (true) {
 				if (c === C_SINGLE_QUOTE) {
-					i++;
+					i = j + 1;
 					c = source.charCodeAt(i);
 					return next_character(source, index, i, c, FL_WIDE);
 				} else if (c === C_DOUBLE_QUOTE) {
-					i++;
+					i = j + 1;
 					c = source.charCodeAt(i);
 					return next_string(source, index, i, c, FL_WIDE);
 				}
-				if ((splice_index = skip_splice(source, i, c)) !== i) {
-					i = splice_index;
-					c = source.charCodeAt(i);
+				if ((splice_index = skip_splice(source, j, c)) !== j) {
+					j = splice_index;
+					c = source.charCodeAt(j);
 					continue;
 				}
+				/* roll back to i, since we can't handle jumping into a splice */
+				c = source.charCodeAt(i);
 				break;
 			}
 			return next_identifier(source, index, i, c);
@@ -1112,23 +1116,23 @@ function next_comment(source: string, index: number, i: number, c: number): Toke
 function next_identifier(source: string, index: number, i: number, c: number): Token {
 	let splice_index: number;
 	let last_slice_start = i - 1;
-	let slices: [number, number][] | null = last_slice_start > index ? [] : null;
+	let identifier: string | null = null;
 	while (true) {
 		while (isIdentifier(c)) {
 			i++;
 			c = source.charCodeAt(i);
 		}
 		if ((splice_index = skip_splice(source, i, c)) !== i) {
-			(slices ?? (slices = [])).push([last_slice_start, i]);
+			identifier = (identifier ?? '') + source.slice(last_slice_start, i);
 			last_slice_start = i = splice_index;
 			c = source.charCodeAt(i);
 			continue;
 		}
-		if (slices) {
-			const id = slices.map(([start, end]) => source.slice(start, end)).join('') + source.slice(last_slice_start, i);	
+		if (identifier) {
+			const id = identifier + source.slice(last_slice_start, i);	
 			return identify_keyword(id, 0, id.length, index, i) ?? string_token(TK_IDENTIFIER, index, i - index, 0, id);
 		}
-		return identify_keyword(source, index, i - index, index, i) ?? string_token(TK_IDENTIFIER, index, i - index, 0, source.slice(index, i));
+		return identify_keyword(source, last_slice_start, i - last_slice_start, index, i) ?? string_token(TK_IDENTIFIER, index, i - index, 0, source.slice(last_slice_start, i));
 	}
 }
 
