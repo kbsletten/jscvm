@@ -881,8 +881,7 @@ export function next(source: string, index: number): Token {
 		case C_UPPER_J:
 		case C_UPPER_K:
 			i++;
-			c = source.charCodeAt(i);
-			return next_identifier(source, index, i, c);
+			return next_identifier(source, index, i, ST_IDENTIFIER);
 		case C_UPPER_L:
 			i++;
 			c = source.charCodeAt(i);
@@ -906,7 +905,7 @@ export function next(source: string, index: number): Token {
 				c = source.charCodeAt(i);
 				break;
 			}
-			return next_identifier(source, index, i, c);
+			return next_identifier(source, index, i, ST_IDENTIFIER);
 		case C_UPPER_M:
 		case C_UPPER_N:
 		case C_UPPER_O:
@@ -922,8 +921,7 @@ export function next(source: string, index: number): Token {
 		case C_UPPER_Y:
 		case C_UPPER_Z:
 			i++;
-			c = source.charCodeAt(i);
-			return next_identifier(source, index, i, c);
+			return next_identifier(source, index, i, ST_IDENTIFIER);
 		case C_LEFT_BRACKET:
 			i++;
 			return simple_token(TK_LEFT_BRACKET, index, i - index);
@@ -944,40 +942,80 @@ export function next(source: string, index: number): Token {
 			return next_xor(source, index, i, c);
 		case C_UNDERSCORE:
 			i++;
-			c = source.charCodeAt(i);
-			return next_identifier(source, index, i, c);
+			return next_identifier(source, index, i, ST_IDENTIFIER);
 		case C_BACKTICK:
 			i++;
 			return simple_token(TK_NONE, index, i - index);
 		case C_LOWER_A:
+			i++;
+			return next_identifier(source, index, i, ST_KEYWORD_A);
 		case C_LOWER_B:
+			i++;
+			return next_identifier(source, index, i, ST_KEYWORD_B);
 		case C_LOWER_C:
+			i++;
+			return next_identifier(source, index, i, ST_KEYWORD_C);
 		case C_LOWER_D:
+			i++;
+			return next_identifier(source, index, i, ST_KEYWORD_D);
 		case C_LOWER_E:
+			i++;
+			return next_identifier(source, index, i, ST_KEYWORD_E);
 		case C_LOWER_F:
+			i++;
+			return next_identifier(source, index, i, ST_KEYWORD_F);
 		case C_LOWER_G:
+			i++;
+			return next_identifier(source, index, i, ST_KEYWORD_G);
 		case C_LOWER_H:
+			i++;
+			return next_identifier(source, index, i, ST_IDENTIFIER);
 		case C_LOWER_I:
+			i++;
+			return next_identifier(source, index, i, ST_KEYWORD_I);
 		case C_LOWER_J:
 		case C_LOWER_K:
+			i++;
+			return next_identifier(source, index, i, ST_IDENTIFIER);
 		case C_LOWER_L:
+			i++;
+			return next_identifier(source, index, i, ST_KEYWORD_L);
 		case C_LOWER_M:
 		case C_LOWER_N:
 		case C_LOWER_O:
+			i++;
+			return next_identifier(source, index, i, ST_IDENTIFIER);
 		case C_LOWER_P:
+			i++;
+			return next_identifier(source, index, i, ST_KEYWORD_P);
 		case C_LOWER_Q:
+			i++;
+			return next_identifier(source, index, i, ST_IDENTIFIER);
 		case C_LOWER_R:
+			i++;
+			return next_identifier(source, index, i, ST_KEYWORD_R);
 		case C_LOWER_S:
+			i++;
+			return next_identifier(source, index, i, ST_KEYWORD_S);
 		case C_LOWER_T:
+			i++;
+			return next_identifier(source, index, i, ST_KEYWORD_T);
 		case C_LOWER_U:
+			i++;
+			return next_identifier(source, index, i, ST_KEYWORD_U);
 		case C_LOWER_V:
+			i++;
+			return next_identifier(source, index, i, ST_KEYWORD_V);
 		case C_LOWER_W:
+			i++;
+			return next_identifier(source, index, i, ST_KEYWORD_W);
 		case C_LOWER_X:
 		case C_LOWER_Y:
+			i++;
+			return next_identifier(source, index, i, ST_IDENTIFIER);
 		case C_LOWER_Z:
 			i++;
-			c = source.charCodeAt(i);
-			return next_identifier(source, index, i, c);
+			return next_identifier(source, index, i, ST_IDENTIFIER);
 		case C_LEFT_BRACE:
 			i++;
 			return simple_token(TK_LEFT_BRACE, index, i - index);
@@ -992,7 +1030,12 @@ export function next(source: string, index: number): Token {
 			i++;
 			return simple_token(TK_BITWISE_NOT, index, i - index);
 		case C_DEL:
+			i++;
+			return simple_token(TK_NONE, index, i - index);
 		case C_ERR:
+			if (c === -1) {
+				return simple_token(TK_EOF, index, i - index);
+			}
 			i++;
 			return simple_token(TK_NONE, index, i - index);
 		}
@@ -1113,174 +1156,674 @@ function next_comment(source: string, index: number, i: number, c: number): Toke
 	}
 }
 
-function next_identifier(source: string, index: number, i: number, c: number): Token {
-	let splice_index: number;
-	let last_slice_start = i - 1;
-	let identifier: string | null = null;
-	while (true) {
-		while (isIdentifier(c)) {
-			i++;
-			c = source.charCodeAt(i);
-		}
-		if ((splice_index = skip_splice(source, i, c)) !== i) {
-			identifier = (identifier ?? '') + source.slice(last_slice_start, i);
-			last_slice_start = i = splice_index;
-			c = source.charCodeAt(i);
-			continue;
-		}
-		if (identifier) {
-			const id = identifier + source.slice(last_slice_start, i);	
-			return identify_keyword(id, 0, id.length, index, i) ?? string_token(TK_IDENTIFIER, index, i - index, 0, id);
-		}
-		return identify_keyword(source, last_slice_start, i - last_slice_start, index, i) ?? string_token(TK_IDENTIFIER, index, i - index, 0, source.slice(last_slice_start, i));
-	}
-}
+const ST_INITIAL = 0;
+const ST_IDENTIFIER = -1;
+const ST_KEYWORD_A = 1;
+const ST_KEYWORD_B = 2;
+const ST_KEYWORD_C = 3;
+const ST_KEYWORD_D = 4;
+const ST_KEYWORD_E = 5;
+const ST_KEYWORD_F = 6;
+const ST_KEYWORD_G = 7;
+const ST_KEYWORD_I = 8;
+const ST_KEYWORD_L = 9;
+const ST_KEYWORD_P = 10;
+const ST_KEYWORD_R = 11;
+const ST_KEYWORD_S = 12;
+const ST_KEYWORD_T = 13;
+const ST_KEYWORD_U = 14;
+const ST_KEYWORD_V = 15;
+const ST_KEYWORD_W = 16;
+const ST_KEYWORD_AU = 17;
+const ST_KEYWORD_BR = 18;
+const ST_KEYWORD_CA = 19;
+const ST_KEYWORD_CH = 20;
+const ST_KEYWORD_CO = 21;
+const ST_KEYWORD_DE = 22;
+const ST_KEYWORD_DO = 23;
+const ST_KEYWORD_EL = 24;
+const ST_KEYWORD_EN = 25;
+const ST_KEYWORD_ER = 26;
+const ST_KEYWORD_EX = 27;
+const ST_KEYWORD_FL = 28;
+const ST_KEYWORD_FO = 29;
+const ST_KEYWORD_GO = 30;
+const ST_KEYWORD_IF = 31;
+const ST_KEYWORD_IN = 32;
+const ST_KEYWORD_LI = 33;
+const ST_KEYWORD_LO = 34;
+const ST_KEYWORD_PR = 35;
+const ST_KEYWORD_RE = 36;
+const ST_KEYWORD_SH = 37;
+const ST_KEYWORD_SI = 38;
+const ST_KEYWORD_ST = 39;
+const ST_KEYWORD_SW = 40;
+const ST_KEYWORD_TY = 41;
+const ST_KEYWORD_UN = 42;
+const ST_KEYWORD_VO = 43;
+const ST_KEYWORD_WH = 44;
+const ST_KEYWORD_AUT = 45;
+const ST_KEYWORD_BRE = 46;
+const ST_KEYWORD_CAS = 47;
+const ST_KEYWORD_CHA = 48;
+const ST_KEYWORD_CON = 49;
+const ST_KEYWORD_DEF = 50;
+const ST_KEYWORD_DOU = 51;
+const ST_KEYWORD_ELI = 52;
+const ST_KEYWORD_ELS = 53;
+const ST_KEYWORD_END = 54;
+const ST_KEYWORD_ENU = 55;
+const ST_KEYWORD_ERR = 56;
+const ST_KEYWORD_EXT = 57;
+const ST_KEYWORD_FLO = 58;
+const ST_KEYWORD_FOR = 59;
+const ST_KEYWORD_GOT = 60;
+const ST_KEYWORD_IFD = 61;
+const ST_KEYWORD_IFN = 62;
+const ST_KEYWORD_INC = 63;
+const ST_KEYWORD_INT = 64;
+const ST_KEYWORD_LIN = 65;
+const ST_KEYWORD_LON = 66;
+const ST_KEYWORD_PRA = 67;
+const ST_KEYWORD_REG = 68;
+const ST_KEYWORD_RET = 69;
+const ST_KEYWORD_SHO = 70;
+const ST_KEYWORD_SIG = 71;
+const ST_KEYWORD_SIZ = 72;
+const ST_KEYWORD_STA = 73;
+const ST_KEYWORD_STR = 74;
+const ST_KEYWORD_SWI = 75;
+const ST_KEYWORD_TYP = 76;
+const ST_KEYWORD_UND = 77;
+const ST_KEYWORD_UNI = 78;
+const ST_KEYWORD_UNS = 79;
+const ST_KEYWORD_VOI = 80;
+const ST_KEYWORD_VOL = 81;
+const ST_KEYWORD_WHI = 82;
+const ST_KEYWORD_AUTO = 83;
+const ST_KEYWORD_BREA = 84;
+const ST_KEYWORD_CASE = 85;
+const ST_KEYWORD_CHAR = 86;
+const ST_KEYWORD_CONS = 87;
+const ST_KEYWORD_CONT = 88;
+const ST_KEYWORD_DEFA = 89;
+const ST_KEYWORD_DEFI = 90;
+const ST_KEYWORD_DOUB = 91;
+const ST_KEYWORD_ELIF = 92;
+const ST_KEYWORD_ELSE = 93;
+const ST_KEYWORD_ENDI = 94;
+const ST_KEYWORD_ENUM = 95;
+const ST_KEYWORD_ERRO = 96;
+const ST_KEYWORD_EXTE = 97;
+const ST_KEYWORD_FLOA = 98;
+const ST_KEYWORD_GOTO = 99;
+const ST_KEYWORD_IFDE = 100;
+const ST_KEYWORD_IFND = 101;
+const ST_KEYWORD_INCL = 102;
+const ST_KEYWORD_LINE = 103;
+const ST_KEYWORD_LONG = 104;
+const ST_KEYWORD_PRAG = 105;
+const ST_KEYWORD_REGI = 106;
+const ST_KEYWORD_RETU = 107;
+const ST_KEYWORD_SHOR = 108;
+const ST_KEYWORD_SIGN = 109;
+const ST_KEYWORD_SIZE = 110;
+const ST_KEYWORD_STAT = 111;
+const ST_KEYWORD_STRU = 112;
+const ST_KEYWORD_SWIT = 113;
+const ST_KEYWORD_TYPE = 114;
+const ST_KEYWORD_UNDE = 115;
+const ST_KEYWORD_UNIO = 116;
+const ST_KEYWORD_UNSI = 117;
+const ST_KEYWORD_VOID = 118;
+const ST_KEYWORD_VOLA = 119;
+const ST_KEYWORD_WHIL = 120;
+const ST_KEYWORD_BREAK = 121;
+const ST_KEYWORD_CONST = 122;
+const ST_KEYWORD_CONTI = 123;
+const ST_KEYWORD_DEFAU = 124;
+const ST_KEYWORD_DEFIN = 125;
+const ST_KEYWORD_DOUBL = 126;
+const ST_KEYWORD_ENDIF = 127;
+const ST_KEYWORD_ERROR = 128;
+const ST_KEYWORD_EXTER = 129;
+const ST_KEYWORD_FLOAT = 130;
+const ST_KEYWORD_IFDEF = 131;
+const ST_KEYWORD_IFNDE = 132;
+const ST_KEYWORD_INCLU = 133;
+const ST_KEYWORD_PRAGM = 134;
+const ST_KEYWORD_REGIS = 135;
+const ST_KEYWORD_RETUR = 136;
+const ST_KEYWORD_SHORT = 137;
+const ST_KEYWORD_SIGNE = 138;
+const ST_KEYWORD_SIZEO = 139;
+const ST_KEYWORD_STATI = 140;
+const ST_KEYWORD_STRUC = 141;
+const ST_KEYWORD_SWITC = 142;
+const ST_KEYWORD_TYPED = 143;
+const ST_KEYWORD_UNDEF = 144;
+const ST_KEYWORD_UNION = 145;
+const ST_KEYWORD_UNSIG = 146;
+const ST_KEYWORD_VOLAT = 147;
+const ST_KEYWORD_WHILE = 148;
+const ST_KEYWORD_CONTIN = 149;
+const ST_KEYWORD_DEFAUL = 150;
+const ST_KEYWORD_DEFINE = 151;
+const ST_KEYWORD_DOUBLE = 152;
+const ST_KEYWORD_EXTERN = 153;
+const ST_KEYWORD_IFNDEF = 154;
+const ST_KEYWORD_INCLUD = 155;
+const ST_KEYWORD_PRAGMA = 156;
+const ST_KEYWORD_REGIST = 157;
+const ST_KEYWORD_RETURN = 158;
+const ST_KEYWORD_SIGNED = 159;
+const ST_KEYWORD_SIZEOF = 160;
+const ST_KEYWORD_STATIC = 161;
+const ST_KEYWORD_STRUCT = 162;
+const ST_KEYWORD_SWITCH = 163;
+const ST_KEYWORD_TYPEDE = 164;
+const ST_KEYWORD_UNSIGN = 165;
+const ST_KEYWORD_VOLATI = 166;
+const ST_KEYWORD_CONTINU = 167;
+const ST_KEYWORD_DEFAULT = 168;
+const ST_KEYWORD_DEFINED = 169;
+const ST_KEYWORD_INCLUDE = 170;
+const ST_KEYWORD_REGISTE = 171;
+const ST_KEYWORD_TYPEDEF = 172;
+const ST_KEYWORD_UNSIGNE = 173;
+const ST_KEYWORD_VOLATIL = 174;
+const ST_KEYWORD_CONTINUE = 175;
+const ST_KEYWORD_REGISTER = 176;
+const ST_KEYWORD_UNSIGNED = 177;
+const ST_KEYWORD_VOLATILE = 178;
 
-// Lowercase keyword initials: abcdefgilprstuvw.
-const KEYWORD_INITIALS = 0x7E897F;
+function next_identifier(source: string, index: number, i: number, state: number): Token {
+    let slice_start = i - 1;
+    let identifier_start = i - 1;
+    let splice_end;
+    let identifier: string | null = null;
 
-function identify_keyword(source: string, source_index: number, source_length: number, index: number, i: number): Token | null {
-	const first = source.charCodeAt(source_index);
-	const initial = first - C_LOWER_A;
-	if (source_length < 2 || source_length > 8 || initial < 0 || initial >= 26 || (KEYWORD_INITIALS & (1 << initial)) === 0) {
-		return null;
-	}
-	switch (source_length) {
-	case 2:
-		switch (first) {
-		case C_LOWER_D:
-			if (source.startsWith("do", source_index)) return simple_token(TK_DO, index, i - index);
-			break;
-		case C_LOWER_I:
-			if (source.startsWith("if", source_index)) return simple_token(TK_IF, index, i - index);
-			break;
-		}
-		break;
-	case 3:
-		switch (first) {
-		case C_LOWER_F:
-			if (source.startsWith("for", source_index)) return simple_token(TK_FOR, index, i - index);
-			break;
-		case C_LOWER_I:
-			if (source.startsWith("int", source_index)) return simple_token(TK_INT, index, i - index);
-			break;
-		}
-		break;
-	case 4:
-		switch (first) {
-		case C_LOWER_A:
-			if (source.startsWith("auto", source_index)) return simple_token(TK_AUTO, index, i - index);
-			break;
-		case C_LOWER_C:
-			if (source.startsWith("case", source_index)) return simple_token(TK_CASE, index, i - index);
-			if (source.startsWith("char", source_index)) return simple_token(TK_CHAR, index, i - index);
-			break;
-		case C_LOWER_E:
-			if (source.startsWith("elif", source_index)) return string_token(TK_ELIF, index, i - index, 0, "elif");
-			if (source.startsWith("else", source_index)) return simple_token(TK_ELSE, index, i - index);
-			if (source.startsWith("enum", source_index)) return simple_token(TK_ENUM, index, i - index);
-			break;
-		case C_LOWER_G:
-			if (source.startsWith("goto", source_index)) return simple_token(TK_GOTO, index, i - index);
-			break;
-		case C_LOWER_L:
-			if (source.startsWith("line", source_index)) return string_token(TK_LINE, index, i - index, 0, "line");
-			if (source.startsWith("long", source_index)) return simple_token(TK_LONG, index, i - index);
-			break;
-		case C_LOWER_V:
-			if (source.startsWith("void", source_index)) return simple_token(TK_VOID, index, i - index);
-			break;
-		}
-		break;
-	case 5:
-		switch (first) {
-		case C_LOWER_B:
-			if (source.startsWith("break", source_index)) return simple_token(TK_BREAK, index, i - index);
-			break;
-		case C_LOWER_C:
-			if (source.startsWith("const", source_index)) return simple_token(TK_CONST, index, i - index);
-			break;
-		case C_LOWER_E:
-			if (source.startsWith("endif", source_index)) return string_token(TK_ENDIF, index, i - index, 0, "endif");
-			if (source.startsWith("error", source_index)) return string_token(TK_ERROR, index, i - index, 0, "error");
-			break;
-		case C_LOWER_F:
-			if (source.startsWith("float", source_index)) return simple_token(TK_FLOAT, index, i - index);
-			break;
-		case C_LOWER_I:
-			if (source.startsWith("ifdef", source_index)) return string_token(TK_IFDEF, index, i - index, 0, "ifdef");
-			break;
-		case C_LOWER_S:
-			if (source.startsWith("short", source_index)) return simple_token(TK_SHORT, index, i - index);
-			break;
-		case C_LOWER_U:
-			if (source.startsWith("undef", source_index)) return string_token(TK_UNDEF, index, i - index, 0, "undef");
-			if (source.startsWith("union", source_index)) return simple_token(TK_UNION, index, i - index);
-			break;
-		case C_LOWER_W:
-			if (source.startsWith("while", source_index)) return simple_token(TK_WHILE, index, i - index);
-			break;
-		}
-		break;
-	case 6:
-		switch (first) {
-		case C_LOWER_D:
-			if (source.startsWith("define", source_index)) return string_token(TK_DEFINE, index, i - index, 0, "define");
-			if (source.startsWith("double", source_index)) return simple_token(TK_DOUBLE, index, i - index);
-			break;
-		case C_LOWER_E:
-			if (source.startsWith("extern", source_index)) return simple_token(TK_EXTERN, index, i - index);
-			break;
-		case C_LOWER_I:
-			if (source.startsWith("ifndef", source_index)) return string_token(TK_IFNDEF, index, i - index, 0, "ifndef");
-			break;
-		case C_LOWER_P:
-			if (source.startsWith("pragma", source_index)) return string_token(TK_PRAGMA, index, i - index, 0, "pragma");
-			break;
-		case C_LOWER_R:
-			if (source.startsWith("return", source_index)) return simple_token(TK_RETURN, index, i - index);
-			break;
-		case C_LOWER_S:
-			if (source.startsWith("signed", source_index)) return simple_token(TK_SIGNED, index, i - index);
-			if (source.startsWith("sizeof", source_index)) return simple_token(TK_SIZEOF, index, i - index);
-			if (source.startsWith("static", source_index)) return simple_token(TK_STATIC, index, i - index);
-			if (source.startsWith("struct", source_index)) return simple_token(TK_STRUCT, index, i - index);
-			if (source.startsWith("switch", source_index)) return simple_token(TK_SWITCH, index, i - index);
-			break;
-		}
-		break;
-	case 7:
-		switch (first) {
-		case C_LOWER_D:
-			if (source.startsWith("default", source_index)) return simple_token(TK_DEFAULT, index, i - index);
-			if (source.startsWith("defined", source_index)) return string_token(TK_DEFINED, index, i - index, 0, "defined");
-			break;
-		case C_LOWER_I:
-			if (source.startsWith("include", source_index)) return string_token(TK_INCLUDE, index, i - index, 0, "include");
-			break;
-		case C_LOWER_T:
-			if (source.startsWith("typedef", source_index)) return simple_token(TK_TYPEDEF, index, i - index);
-			break;
-		}
-		break;
-	case 8:
-		switch (first) {
-		case C_LOWER_C:
-			if (source.startsWith("continue", source_index)) return simple_token(TK_CONTINUE, index, i - index);
-			break;
-		case C_LOWER_R:
-			if (source.startsWith("register", source_index)) return simple_token(TK_REGISTER, index, i - index);
-			break;
-		case C_LOWER_U:
-			if (source.startsWith("unsigned", source_index)) return simple_token(TK_UNSIGNED, index, i - index);
-			break;
-		case C_LOWER_V:
-			if (source.startsWith("volatile", source_index)) return simple_token(TK_VOLATILE, index, i - index);
-			break;
-		}
-		break;
-	}
-	return null;
+identifier_loop:
+    while (i < source.length)
+    {
+        let c = source.charCodeAt(i);
+        switch (c)
+        {
+        case C_DIGIT_0:
+        case C_DIGIT_1:
+        case C_DIGIT_2:
+        case C_DIGIT_3:
+        case C_DIGIT_4:
+        case C_DIGIT_5:
+        case C_DIGIT_6:
+        case C_DIGIT_7:
+        case C_DIGIT_8:
+        case C_DIGIT_9:
+            state = ST_IDENTIFIER;
+            i++;
+            break;
+        case C_QUESTION:
+            if (!source.startsWith("??/", i)) {
+                state = ST_IDENTIFIER;
+                i++;
+                break;
+            }
+            splice_end = i + 3;
+            c = source.charCodeAt(splice_end);
+            if (c === C_LINE_FEED) {
+                splice_end++;
+            } else if (c === C_CARRIAGE_RETURN) {
+                splice_end += source.startsWith("\n", splice_end + 1) ? 2 : 1;
+            } else {
+                state = ST_IDENTIFIER;
+                i++;
+                break;
+            }
+            identifier = (identifier ?? "") + source.slice(slice_start, i);
+            slice_start = splice_end;
+            i = splice_end;
+            break;
+        case C_UPPER_A:
+        case C_UPPER_B:
+        case C_UPPER_C:
+        case C_UPPER_D:
+        case C_UPPER_E:
+        case C_UPPER_F:
+        case C_UPPER_G:
+        case C_UPPER_H:
+        case C_UPPER_I:
+        case C_UPPER_J:
+        case C_UPPER_K:
+        case C_UPPER_L:
+        case C_UPPER_M:
+        case C_UPPER_N:
+        case C_UPPER_O:
+        case C_UPPER_P:
+        case C_UPPER_Q:
+        case C_UPPER_R:
+        case C_UPPER_S:
+        case C_UPPER_T:
+        case C_UPPER_U:
+        case C_UPPER_V:
+        case C_UPPER_W:
+        case C_UPPER_X:
+        case C_UPPER_Y:
+        case C_UPPER_Z:
+            state = ST_IDENTIFIER;
+            i++;
+            break;
+        case C_BACKSLASH:
+            splice_end = i + 1;
+            c = source.charCodeAt(splice_end);
+            if (c === C_LINE_FEED) {
+                splice_end++;
+            } else if (c === C_CARRIAGE_RETURN) {
+                splice_end += source.startsWith("\n", splice_end + 1) ? 2 : 1;
+            } else {
+                state = ST_IDENTIFIER;
+                i++;
+                break;
+            }
+            identifier = (identifier ?? "") + source.slice(slice_start, i);
+            slice_start = splice_end;
+            i = splice_end;
+            break;
+        case C_UNDERSCORE:
+            state = ST_IDENTIFIER;
+            i++;
+            break;
+        case C_LOWER_A:
+            switch (state) {
+            case ST_INITIAL: state = ST_KEYWORD_A; break;
+            case ST_KEYWORD_C: state = ST_KEYWORD_CA; break;
+            case ST_KEYWORD_CH: state = ST_KEYWORD_CHA; break;
+            case ST_KEYWORD_PR: state = ST_KEYWORD_PRA; break;
+            case ST_KEYWORD_ST: state = ST_KEYWORD_STA; break;
+            case ST_KEYWORD_BRE: state = ST_KEYWORD_BREA; break;
+            case ST_KEYWORD_DEF: state = ST_KEYWORD_DEFA; break;
+            case ST_KEYWORD_FLO: state = ST_KEYWORD_FLOA; break;
+            case ST_KEYWORD_VOL: state = ST_KEYWORD_VOLA; break;
+            case ST_KEYWORD_PRAGM: state = ST_KEYWORD_PRAGMA; break;
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_B:
+            switch (state) {
+            case ST_INITIAL: state = ST_KEYWORD_B; break;
+            case ST_KEYWORD_DOU: state = ST_KEYWORD_DOUB; break;
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_C:
+            switch (state) {
+            case ST_INITIAL: state = ST_KEYWORD_C; break;
+            case ST_KEYWORD_IN: state = ST_KEYWORD_INC; break;
+            case ST_KEYWORD_STRU: state = ST_KEYWORD_STRUC; break;
+            case ST_KEYWORD_SWIT: state = ST_KEYWORD_SWITC; break;
+            case ST_KEYWORD_STATI: state = ST_KEYWORD_STATIC; break;
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_D:
+            switch (state) {
+            case ST_INITIAL: state = ST_KEYWORD_D; break;
+            case ST_KEYWORD_EN: state = ST_KEYWORD_END; break;
+            case ST_KEYWORD_IF: state = ST_KEYWORD_IFD; break;
+            case ST_KEYWORD_UN: state = ST_KEYWORD_UND; break;
+            case ST_KEYWORD_IFN: state = ST_KEYWORD_IFND; break;
+            case ST_KEYWORD_VOI: state = ST_KEYWORD_VOID; break;
+            case ST_KEYWORD_TYPE: state = ST_KEYWORD_TYPED; break;
+            case ST_KEYWORD_INCLU: state = ST_KEYWORD_INCLUD; break;
+            case ST_KEYWORD_SIGNE: state = ST_KEYWORD_SIGNED; break;
+            case ST_KEYWORD_DEFINE: state = ST_KEYWORD_DEFINED; break;
+            case ST_KEYWORD_UNSIGNE: state = ST_KEYWORD_UNSIGNED; break;
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_E:
+            switch (state) {
+            case ST_INITIAL: state = ST_KEYWORD_E; break;
+            case ST_KEYWORD_D: state = ST_KEYWORD_DE; break;
+            case ST_KEYWORD_R: state = ST_KEYWORD_RE; break;
+            case ST_KEYWORD_BR: state = ST_KEYWORD_BRE; break;
+            case ST_KEYWORD_CAS: state = ST_KEYWORD_CASE; break;
+            case ST_KEYWORD_ELS: state = ST_KEYWORD_ELSE; break;
+            case ST_KEYWORD_EXT: state = ST_KEYWORD_EXTE; break;
+            case ST_KEYWORD_IFD: state = ST_KEYWORD_IFDE; break;
+            case ST_KEYWORD_LIN: state = ST_KEYWORD_LINE; break;
+            case ST_KEYWORD_SIZ: state = ST_KEYWORD_SIZE; break;
+            case ST_KEYWORD_TYP: state = ST_KEYWORD_TYPE; break;
+            case ST_KEYWORD_UND: state = ST_KEYWORD_UNDE; break;
+            case ST_KEYWORD_IFND: state = ST_KEYWORD_IFNDE; break;
+            case ST_KEYWORD_SIGN: state = ST_KEYWORD_SIGNE; break;
+            case ST_KEYWORD_WHIL: state = ST_KEYWORD_WHILE; break;
+            case ST_KEYWORD_DEFIN: state = ST_KEYWORD_DEFINE; break;
+            case ST_KEYWORD_DOUBL: state = ST_KEYWORD_DOUBLE; break;
+            case ST_KEYWORD_TYPED: state = ST_KEYWORD_TYPEDE; break;
+            case ST_KEYWORD_INCLUD: state = ST_KEYWORD_INCLUDE; break;
+            case ST_KEYWORD_REGIST: state = ST_KEYWORD_REGISTE; break;
+            case ST_KEYWORD_UNSIGN: state = ST_KEYWORD_UNSIGNE; break;
+            case ST_KEYWORD_CONTINU: state = ST_KEYWORD_CONTINUE; break;
+            case ST_KEYWORD_VOLATIL: state = ST_KEYWORD_VOLATILE; break;
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_F:
+            switch (state) {
+            case ST_INITIAL: state = ST_KEYWORD_F; break;
+            case ST_KEYWORD_I: state = ST_KEYWORD_IF; break;
+            case ST_KEYWORD_DE: state = ST_KEYWORD_DEF; break;
+            case ST_KEYWORD_ELI: state = ST_KEYWORD_ELIF; break;
+            case ST_KEYWORD_ENDI: state = ST_KEYWORD_ENDIF; break;
+            case ST_KEYWORD_IFDE: state = ST_KEYWORD_IFDEF; break;
+            case ST_KEYWORD_UNDE: state = ST_KEYWORD_UNDEF; break;
+            case ST_KEYWORD_IFNDE: state = ST_KEYWORD_IFNDEF; break;
+            case ST_KEYWORD_SIZEO: state = ST_KEYWORD_SIZEOF; break;
+            case ST_KEYWORD_TYPEDE: state = ST_KEYWORD_TYPEDEF; break;
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_G:
+            switch (state) {
+            case ST_INITIAL: state = ST_KEYWORD_G; break;
+            case ST_KEYWORD_RE: state = ST_KEYWORD_REG; break;
+            case ST_KEYWORD_SI: state = ST_KEYWORD_SIG; break;
+            case ST_KEYWORD_LON: state = ST_KEYWORD_LONG; break;
+            case ST_KEYWORD_PRA: state = ST_KEYWORD_PRAG; break;
+            case ST_KEYWORD_UNSI: state = ST_KEYWORD_UNSIG; break;
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_H:
+            switch (state) {
+            case ST_KEYWORD_C: state = ST_KEYWORD_CH; break;
+            case ST_KEYWORD_S: state = ST_KEYWORD_SH; break;
+            case ST_KEYWORD_W: state = ST_KEYWORD_WH; break;
+            case ST_KEYWORD_SWITC: state = ST_KEYWORD_SWITCH; break;
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_I:
+            switch (state) {
+            case ST_INITIAL: state = ST_KEYWORD_I; break;
+            case ST_KEYWORD_L: state = ST_KEYWORD_LI; break;
+            case ST_KEYWORD_S: state = ST_KEYWORD_SI; break;
+            case ST_KEYWORD_EL: state = ST_KEYWORD_ELI; break;
+            case ST_KEYWORD_SW: state = ST_KEYWORD_SWI; break;
+            case ST_KEYWORD_UN: state = ST_KEYWORD_UNI; break;
+            case ST_KEYWORD_VO: state = ST_KEYWORD_VOI; break;
+            case ST_KEYWORD_WH: state = ST_KEYWORD_WHI; break;
+            case ST_KEYWORD_DEF: state = ST_KEYWORD_DEFI; break;
+            case ST_KEYWORD_END: state = ST_KEYWORD_ENDI; break;
+            case ST_KEYWORD_REG: state = ST_KEYWORD_REGI; break;
+            case ST_KEYWORD_UNS: state = ST_KEYWORD_UNSI; break;
+            case ST_KEYWORD_CONT: state = ST_KEYWORD_CONTI; break;
+            case ST_KEYWORD_STAT: state = ST_KEYWORD_STATI; break;
+            case ST_KEYWORD_VOLAT: state = ST_KEYWORD_VOLATI; break;
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_J:
+            switch (state) {
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_K:
+            switch (state) {
+            case ST_KEYWORD_BREA: state = ST_KEYWORD_BREAK; break;
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_L:
+            switch (state) {
+            case ST_INITIAL: state = ST_KEYWORD_L; break;
+            case ST_KEYWORD_E: state = ST_KEYWORD_EL; break;
+            case ST_KEYWORD_F: state = ST_KEYWORD_FL; break;
+            case ST_KEYWORD_VO: state = ST_KEYWORD_VOL; break;
+            case ST_KEYWORD_INC: state = ST_KEYWORD_INCL; break;
+            case ST_KEYWORD_WHI: state = ST_KEYWORD_WHIL; break;
+            case ST_KEYWORD_DOUB: state = ST_KEYWORD_DOUBL; break;
+            case ST_KEYWORD_DEFAU: state = ST_KEYWORD_DEFAUL; break;
+            case ST_KEYWORD_VOLATI: state = ST_KEYWORD_VOLATIL; break;
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_M:
+            switch (state) {
+            case ST_KEYWORD_ENU: state = ST_KEYWORD_ENUM; break;
+            case ST_KEYWORD_PRAG: state = ST_KEYWORD_PRAGM; break;
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_N:
+            switch (state) {
+            case ST_KEYWORD_E: state = ST_KEYWORD_EN; break;
+            case ST_KEYWORD_I: state = ST_KEYWORD_IN; break;
+            case ST_KEYWORD_U: state = ST_KEYWORD_UN; break;
+            case ST_KEYWORD_CO: state = ST_KEYWORD_CON; break;
+            case ST_KEYWORD_IF: state = ST_KEYWORD_IFN; break;
+            case ST_KEYWORD_LI: state = ST_KEYWORD_LIN; break;
+            case ST_KEYWORD_LO: state = ST_KEYWORD_LON; break;
+            case ST_KEYWORD_SIG: state = ST_KEYWORD_SIGN; break;
+            case ST_KEYWORD_DEFI: state = ST_KEYWORD_DEFIN; break;
+            case ST_KEYWORD_UNIO: state = ST_KEYWORD_UNION; break;
+            case ST_KEYWORD_CONTI: state = ST_KEYWORD_CONTIN; break;
+            case ST_KEYWORD_EXTER: state = ST_KEYWORD_EXTERN; break;
+            case ST_KEYWORD_RETUR: state = ST_KEYWORD_RETURN; break;
+            case ST_KEYWORD_UNSIG: state = ST_KEYWORD_UNSIGN; break;
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_O:
+            switch (state) {
+            case ST_KEYWORD_C: state = ST_KEYWORD_CO; break;
+            case ST_KEYWORD_D: state = ST_KEYWORD_DO; break;
+            case ST_KEYWORD_F: state = ST_KEYWORD_FO; break;
+            case ST_KEYWORD_G: state = ST_KEYWORD_GO; break;
+            case ST_KEYWORD_L: state = ST_KEYWORD_LO; break;
+            case ST_KEYWORD_V: state = ST_KEYWORD_VO; break;
+            case ST_KEYWORD_FL: state = ST_KEYWORD_FLO; break;
+            case ST_KEYWORD_SH: state = ST_KEYWORD_SHO; break;
+            case ST_KEYWORD_AUT: state = ST_KEYWORD_AUTO; break;
+            case ST_KEYWORD_ERR: state = ST_KEYWORD_ERRO; break;
+            case ST_KEYWORD_GOT: state = ST_KEYWORD_GOTO; break;
+            case ST_KEYWORD_UNI: state = ST_KEYWORD_UNIO; break;
+            case ST_KEYWORD_SIZE: state = ST_KEYWORD_SIZEO; break;
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_P:
+            switch (state) {
+            case ST_INITIAL: state = ST_KEYWORD_P; break;
+            case ST_KEYWORD_TY: state = ST_KEYWORD_TYP; break;
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_Q:
+            switch (state) {
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_R:
+            switch (state) {
+            case ST_INITIAL: state = ST_KEYWORD_R; break;
+            case ST_KEYWORD_B: state = ST_KEYWORD_BR; break;
+            case ST_KEYWORD_E: state = ST_KEYWORD_ER; break;
+            case ST_KEYWORD_P: state = ST_KEYWORD_PR; break;
+            case ST_KEYWORD_ER: state = ST_KEYWORD_ERR; break;
+            case ST_KEYWORD_FO: state = ST_KEYWORD_FOR; break;
+            case ST_KEYWORD_ST: state = ST_KEYWORD_STR; break;
+            case ST_KEYWORD_CHA: state = ST_KEYWORD_CHAR; break;
+            case ST_KEYWORD_SHO: state = ST_KEYWORD_SHOR; break;
+            case ST_KEYWORD_ERRO: state = ST_KEYWORD_ERROR; break;
+            case ST_KEYWORD_EXTE: state = ST_KEYWORD_EXTER; break;
+            case ST_KEYWORD_RETU: state = ST_KEYWORD_RETUR; break;
+            case ST_KEYWORD_REGISTE: state = ST_KEYWORD_REGISTER; break;
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_S:
+            switch (state) {
+            case ST_INITIAL: state = ST_KEYWORD_S; break;
+            case ST_KEYWORD_CA: state = ST_KEYWORD_CAS; break;
+            case ST_KEYWORD_EL: state = ST_KEYWORD_ELS; break;
+            case ST_KEYWORD_UN: state = ST_KEYWORD_UNS; break;
+            case ST_KEYWORD_CON: state = ST_KEYWORD_CONS; break;
+            case ST_KEYWORD_REGI: state = ST_KEYWORD_REGIS; break;
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_T:
+            switch (state) {
+            case ST_INITIAL: state = ST_KEYWORD_T; break;
+            case ST_KEYWORD_S: state = ST_KEYWORD_ST; break;
+            case ST_KEYWORD_AU: state = ST_KEYWORD_AUT; break;
+            case ST_KEYWORD_EX: state = ST_KEYWORD_EXT; break;
+            case ST_KEYWORD_GO: state = ST_KEYWORD_GOT; break;
+            case ST_KEYWORD_IN: state = ST_KEYWORD_INT; break;
+            case ST_KEYWORD_RE: state = ST_KEYWORD_RET; break;
+            case ST_KEYWORD_CON: state = ST_KEYWORD_CONT; break;
+            case ST_KEYWORD_STA: state = ST_KEYWORD_STAT; break;
+            case ST_KEYWORD_SWI: state = ST_KEYWORD_SWIT; break;
+            case ST_KEYWORD_CONS: state = ST_KEYWORD_CONST; break;
+            case ST_KEYWORD_FLOA: state = ST_KEYWORD_FLOAT; break;
+            case ST_KEYWORD_SHOR: state = ST_KEYWORD_SHORT; break;
+            case ST_KEYWORD_VOLA: state = ST_KEYWORD_VOLAT; break;
+            case ST_KEYWORD_REGIS: state = ST_KEYWORD_REGIST; break;
+            case ST_KEYWORD_STRUC: state = ST_KEYWORD_STRUCT; break;
+            case ST_KEYWORD_DEFAUL: state = ST_KEYWORD_DEFAULT; break;
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_U:
+            switch (state) {
+            case ST_INITIAL: state = ST_KEYWORD_U; break;
+            case ST_KEYWORD_A: state = ST_KEYWORD_AU; break;
+            case ST_KEYWORD_DO: state = ST_KEYWORD_DOU; break;
+            case ST_KEYWORD_EN: state = ST_KEYWORD_ENU; break;
+            case ST_KEYWORD_RET: state = ST_KEYWORD_RETU; break;
+            case ST_KEYWORD_STR: state = ST_KEYWORD_STRU; break;
+            case ST_KEYWORD_DEFA: state = ST_KEYWORD_DEFAU; break;
+            case ST_KEYWORD_INCL: state = ST_KEYWORD_INCLU; break;
+            case ST_KEYWORD_CONTIN: state = ST_KEYWORD_CONTINU; break;
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_V:
+            switch (state) {
+            case ST_INITIAL: state = ST_KEYWORD_V; break;
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_W:
+            switch (state) {
+            case ST_INITIAL: state = ST_KEYWORD_W; break;
+            case ST_KEYWORD_S: state = ST_KEYWORD_SW; break;
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_X:
+            switch (state) {
+            case ST_KEYWORD_E: state = ST_KEYWORD_EX; break;
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_Y:
+            switch (state) {
+            case ST_KEYWORD_T: state = ST_KEYWORD_TY; break;
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        case C_LOWER_Z:
+            switch (state) {
+            case ST_KEYWORD_SI: state = ST_KEYWORD_SIZ; break;
+            default: state = ST_IDENTIFIER; break;
+            }
+            i++;
+            break;
+        default:
+            break identifier_loop;
+        }
+    }
+
+    switch (state) {
+    case ST_KEYWORD_DO: return simple_token(TK_DO, index, i - index);
+    case ST_KEYWORD_IF: return simple_token(TK_IF, index, i - index);
+    case ST_KEYWORD_FOR: return simple_token(TK_FOR, index, i - index);
+    case ST_KEYWORD_INT: return simple_token(TK_INT, index, i - index);
+    case ST_KEYWORD_AUTO: return simple_token(TK_AUTO, index, i - index);
+    case ST_KEYWORD_CASE: return simple_token(TK_CASE, index, i - index);
+    case ST_KEYWORD_CHAR: return simple_token(TK_CHAR, index, i - index);
+    case ST_KEYWORD_ELIF: return string_token(TK_ELIF, index, i - index, 0, "elif");
+    case ST_KEYWORD_ELSE: return simple_token(TK_ELSE, index, i - index);
+    case ST_KEYWORD_ENUM: return simple_token(TK_ENUM, index, i - index);
+    case ST_KEYWORD_GOTO: return simple_token(TK_GOTO, index, i - index);
+    case ST_KEYWORD_LINE: return string_token(TK_LINE, index, i - index, 0, "line");
+    case ST_KEYWORD_LONG: return simple_token(TK_LONG, index, i - index);
+    case ST_KEYWORD_VOID: return simple_token(TK_VOID, index, i - index);
+    case ST_KEYWORD_BREAK: return simple_token(TK_BREAK, index, i - index);
+    case ST_KEYWORD_CONST: return simple_token(TK_CONST, index, i - index);
+    case ST_KEYWORD_ENDIF: return string_token(TK_ENDIF, index, i - index, 0, "endif");
+    case ST_KEYWORD_ERROR: return string_token(TK_ERROR, index, i - index, 0, "error");
+    case ST_KEYWORD_FLOAT: return simple_token(TK_FLOAT, index, i - index);
+    case ST_KEYWORD_IFDEF: return string_token(TK_IFDEF, index, i - index, 0, "ifdef");
+    case ST_KEYWORD_SHORT: return simple_token(TK_SHORT, index, i - index);
+    case ST_KEYWORD_UNDEF: return string_token(TK_UNDEF, index, i - index, 0, "undef");
+    case ST_KEYWORD_UNION: return simple_token(TK_UNION, index, i - index);
+    case ST_KEYWORD_WHILE: return simple_token(TK_WHILE, index, i - index);
+    case ST_KEYWORD_DEFINE: return string_token(TK_DEFINE, index, i - index, 0, "define");
+    case ST_KEYWORD_DOUBLE: return simple_token(TK_DOUBLE, index, i - index);
+    case ST_KEYWORD_EXTERN: return simple_token(TK_EXTERN, index, i - index);
+    case ST_KEYWORD_IFNDEF: return string_token(TK_IFNDEF, index, i - index, 0, "ifndef");
+    case ST_KEYWORD_PRAGMA: return string_token(TK_PRAGMA, index, i - index, 0, "pragma");
+    case ST_KEYWORD_RETURN: return simple_token(TK_RETURN, index, i - index);
+    case ST_KEYWORD_SIGNED: return simple_token(TK_SIGNED, index, i - index);
+    case ST_KEYWORD_SIZEOF: return simple_token(TK_SIZEOF, index, i - index);
+    case ST_KEYWORD_STATIC: return simple_token(TK_STATIC, index, i - index);
+    case ST_KEYWORD_STRUCT: return simple_token(TK_STRUCT, index, i - index);
+    case ST_KEYWORD_SWITCH: return simple_token(TK_SWITCH, index, i - index);
+    case ST_KEYWORD_DEFAULT: return simple_token(TK_DEFAULT, index, i - index);
+    case ST_KEYWORD_DEFINED: return string_token(TK_DEFINED, index, i - index, 0, "defined");
+    case ST_KEYWORD_INCLUDE: return string_token(TK_INCLUDE, index, i - index, 0, "include");
+    case ST_KEYWORD_TYPEDEF: return simple_token(TK_TYPEDEF, index, i - index);
+    case ST_KEYWORD_CONTINUE: return simple_token(TK_CONTINUE, index, i - index);
+    case ST_KEYWORD_REGISTER: return simple_token(TK_REGISTER, index, i - index);
+    case ST_KEYWORD_UNSIGNED: return simple_token(TK_UNSIGNED, index, i - index);
+    case ST_KEYWORD_VOLATILE: return simple_token(TK_VOLATILE, index, i - index);
+    default:
+        return string_token(
+            TK_IDENTIFIER,
+            index,
+            i - index,
+            0,
+            identifier === null ? source.slice(identifier_start, i) : identifier + source.slice(slice_start, i)
+        );
+    }
 }
 
 const MAX_SAFE_DECIMAL_SMI = 214748364;
@@ -1741,7 +2284,7 @@ function next_string(source: string, index: number, i: number, c: number, flags:
 						continue;
 					} else if (c === C_CARRIAGE_RETURN) {
 						i++;
-						if (source.charCodeAt(i) === C_LINE_FEED) i++;
+						if (source.startsWith("\n", i)) i++;
 						c = source.charCodeAt(i);
 						slice_start = i;
 						continue;
@@ -1768,7 +2311,7 @@ function next_string(source: string, index: number, i: number, c: number, flags:
 							continue;
 						} else if (c === C_CARRIAGE_RETURN) {
 							i++;
-							if (source.charCodeAt(i) === C_LINE_FEED) i++;
+							if (source.startsWith("\n", i)) i++;
 							c = source.charCodeAt(i);
 							slice_start = i;
 							continue;
@@ -1978,7 +2521,7 @@ function next_character(source: string, index: number, i: number, c: number, fla
 					continue;
 				} else if (c === C_CARRIAGE_RETURN) {
 					i++;
-					if (source.charCodeAt(i) === C_LINE_FEED) i++;
+					if (source.startsWith("\n", i)) i++;
 					c = source.charCodeAt(i);
 					continue;
 				}
@@ -2025,7 +2568,7 @@ function next_character(source: string, index: number, i: number, c: number, fla
 						continue state_loop;
 					} else if (c === C_CARRIAGE_RETURN) {
 						i++;
-						if (source.charCodeAt(i) === C_LINE_FEED) i++;
+						if (source.startsWith("\n", i)) i++;
 						c = source.charCodeAt(i);
 						continue state_loop;
 					}
@@ -2164,7 +2707,7 @@ function next_character(source: string, index: number, i: number, c: number, fla
 						continue;
 					} else if (c === C_CARRIAGE_RETURN) {
 						i++;
-						if (source.charCodeAt(i) === C_LINE_FEED) i++;
+						if (source.startsWith("\n", i)) i++;
 						c = source.charCodeAt(i);
 						continue;
 					}
@@ -2208,7 +2751,7 @@ const TR_BACKSLASH = 9;
 const TRIGRAPHS = "?#[]^{}|~\\"
 
 function trigraph_replacement(source: string, i: number): typeof TR_NONE | typeof TR_HASH | typeof TR_LEFT_BRACKET | typeof TR_RIGHT_BRACKET | typeof TR_CARET | typeof TR_LEFT_BRACE | typeof TR_RIGHT_BRACE | typeof TR_PIPE | typeof TR_TILDE | typeof TR_BACKSLASH {
-	if (source.charCodeAt(i) !== C_QUESTION || source.charCodeAt(i + 1) !== C_QUESTION) {
+	if (!source.startsWith("??", i)) {
 		return TR_NONE;
 	}
 	switch (source.charCodeAt(i + 2)) {
@@ -2247,7 +2790,7 @@ function skip_splice(source: string, i: number, c: number): number {
 				continue;
 			} else if (c === C_CARRIAGE_RETURN) {
 				i++;
-				if (source.charCodeAt(i) === C_LINE_FEED) {
+				if (source.startsWith("\n", i)) {
 					i++;
 				}
 				skip_index = i;
@@ -2263,7 +2806,7 @@ function skip_splice(source: string, i: number, c: number): number {
 				continue;
 			} else if (c === C_CARRIAGE_RETURN) {
 				i++;
-				if (source.charCodeAt(i) === C_LINE_FEED) {
+				if (source.startsWith("\n", i)) {
 					i++;
 					c = source.charCodeAt(i);
 				}
