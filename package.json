@@ -10,7 +10,8 @@
     "build": "tsc",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:performance": "node test/index.js"
+    "test:performance": "node test/index.js",
+    "test:profile": "node --prof test/index.js"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "^5.1.2",

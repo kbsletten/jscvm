@@ -1,6 +1,24 @@
-import { next, next_include, TK_EOF } from '../dist/index.js';
+import { next, next_include, array_tokenizer, buffer_tokenizer, TK_EOF, TK_WHITESPACE, TK_COMMENT, TK_INCLUDE } from '../dist/index.js';
 
-const targetSize = 10_000_000;
+function legacy_tokenizer(source) {
+	let index = 0;
+	const tokens = [];
+	let token = null;
+	while (true) {
+		token = token?.type === TK_INCLUDE ? next_include(source, index) : next(source, index);
+		if (token.type === TK_EOF) {
+			break;
+		}
+		if (token.type !== TK_WHITESPACE && token.type !== TK_COMMENT) {
+			tokens.push(token);
+		}
+		index += token.length;
+	}
+	return tokens;
+}
+
+
+const targetSize = 1_000_000;
 
 function formatRate(rate) {
 	let unit = "B";
@@ -37,33 +55,21 @@ function benchmark(name, bytes, run) {
 	const max = Math.max(...rates);
 	const med = rates.sort((a, b) => a - b)[3];
 
-	console.log(`[${name}] ${count} min: ${formatRate(min)} max: ${formatRate(max)} med: ${formatRate(med)}`);
+	console.log(`${name} ${count} min: ${formatRate(min)} max: ${formatRate(max)} med: ${formatRate(med)}`);
 }
 
 function testString(name, source) {
 	source = source.repeat(Math.ceil(targetSize / source.length));
-	benchmark(name, source.length, () => {
-		let index = 0;
-		let count = 0;
-		let token;
-		do {
-			token = next(source, index);
-			index += token.length;
-			count++;
-		} while (token.type !== TK_EOF);
-		return count;
+	benchmark(`${name}[tokenizer]`, source.length, () => {
+		return legacy_tokenizer(source).length;
 	});
-}
-
-function testToken(name, source, next) {
-	const iterations = Math.ceil(targetSize / source.length);
-	benchmark(name, source.length * iterations, () => {
-		let count = 0;
-		for (let i = 0; i < iterations; i++) {
-			count += next(source, 0).length;
-		}
-		return count;
+	benchmark(`${name}[arraytokenizer]`, source.length, () => {
+		return array_tokenizer(source).tokens;
 	});
+	benchmark(`${name}[buffer_tokenizer]`, source.length, () => {
+		return buffer_tokenizer(source).tokens;
+	});
+	console.log();
 }
 
 testString("newlines", "\n");
@@ -90,7 +96,6 @@ testString("punctuation", "()[]{},;:.->...=#+&|^~");
 testString("characters", "'a' '\\n' '\\''");
 testString("string contents", `"${"the quick brown fox ".repeat(32)}"\n`);
 testString("string escapes", String.raw`"\a\b\f\n\r\t\v\\\'\"\?\123\x1f600" L"wide\tstring"`);
-testToken("header names", `<${"project/include/".repeat(16)}header.h>`, next_include);
 testString("function", `int hash(const char *str, int start, int end) {
 	int h = 0x811c9dc5;
 	int i;
