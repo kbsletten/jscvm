@@ -287,6 +287,10 @@ class HashTable {
         this.#mask = size - 1;
     }
 
+    mask(): number {
+        return this.#mask;
+    }
+
     add(hash: number, index: number): void {
         let slot = hash & this.#mask;
         while (this.#table[2 * slot + 1] ?? 0 !== 0) {
@@ -296,18 +300,14 @@ class HashTable {
         this.#table[2 * slot + 1] = index + 1;
     }
 
-    slot(hash: number): number {
-        return hash & this.#mask;
-    }
-
     hash(slot: number): number {
-        const hash = this.#table[2 * slot];
+        const hash = this.#table[2 * (slot & this.#mask)];
         if (hash === undefined) throw new Error("Hash not found");
         return hash;
     }
 
     index(slot: number): number {
-        const index = this.#table[2 * slot + 1];
+        const index = this.#table[2 * (slot & this.#mask) + 1];
         if (index === undefined) throw new Error("Index not found");
         return index - 1;
     }
@@ -633,17 +633,20 @@ function tokenizer(store: TokenStore, pool: StringPool, source: string) {
                 }
                 break;
 			}
-            let slot = keywordHash.slot(hash);
-            let index = keywordHash.index(slot++);
+            let slot = hash;
+            let index = keywordHash.index(slot);
             while (index !== -1) {
-                const keyword = KEYWORDS[index];
-                if (keyword === undefined) throw new Error("Keyword not found in KEYWORDS array");
-                if (contains_splice ? splice_equals(source, offset, i, keyword) : source.slice(offset, i) === keyword) {
-                    type = PP_KEYWORD;
-                    value = index;
-                    break;
+                if (hash === keywordHash.hash(slot)) {
+                    const keyword = KEYWORDS[index];
+                    if (keyword === undefined) throw new Error("Keyword not found in KEYWORDS array");
+                    if (contains_splice ? splice_equals(source, offset, i, keyword) : source.slice(offset, i) === keyword) {
+                        type = PP_KEYWORD;
+                        value = index;
+                        break;
+                    }
                 }
-                index = keywordHash.index(slot++);
+                slot++;
+                index = keywordHash.index(slot);
             }
 
             if (type === PP_IDENTIFIER) {
@@ -1327,7 +1330,7 @@ class HashTableStringPool implements StringPool {
 
     intern(source: string, offset: number, i: number, hash: number, contains_splice: boolean): number {
         const length = i - offset;
-        let slot = this.#table.slot(hash);
+        let slot = hash;
         let entry: number;
         while ((entry = this.#table.index(slot) ?? -1) !== -1) {
             if (this.#table.hash(slot) === hash) {
@@ -1346,6 +1349,7 @@ class HashTableStringPool implements StringPool {
 
     #insert(str: string, hash: number): number {
         const index = this.strings.push(str) - 1;
+        if (this.strings.length * 2 > this.#table.mask()) this.#table.grow();
         this.#table.add(hash, index);
         return index;
     }
