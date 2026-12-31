@@ -475,7 +475,7 @@ const KEYWORDS = [
     "while",
 ];
 
-const keywordHash = new HashTable(128);
+const keywordHash = new HashTable(256);
 KEYWORDS.forEach((kw, i) => keywordHash.add(hash_string(kw, 0, kw.length), i));
 
 function tokenizer(store: TokenStore, pool: StringPool, source: string) {
@@ -639,7 +639,7 @@ function tokenizer(store: TokenStore, pool: StringPool, source: string) {
                 if (hash === keywordHash.hash(slot)) {
                     const keyword = KEYWORDS[index];
                     if (keyword === undefined) throw new Error("Keyword not found in KEYWORDS array");
-                    if (contains_splice ? splice_equals(source, offset, i, keyword) : source.slice(offset, i) === keyword) {
+                    if (contains_splice ? splice_equals(source, offset, i, keyword) : i - offset === keyword.length && source.startsWith(keyword, offset)) {
                         type = PP_KEYWORD;
                         value = index;
                         break;
