@@ -1,13 +1,21 @@
-const PP_HEADER_NAME = 1;
-const PP_IDENTIFIER = 2;
-const PP_KEYWORD = 3;
-const PP_NUMBER = 4;
-const PP_CHARACTER_CONSTANT = 5;
-const PP_STRING_LITERAL = 6;
-const PP_OPERATOR = 7;
-const PP_OTHER = 8;
+const _PP_HEADER_NAME = 1;
+export const PP_HEADER_NAME = _PP_HEADER_NAME;
+const _PP_IDENTIFIER = 2;
+export const PP_IDENTIFIER = _PP_IDENTIFIER;
+const _PP_KEYWORD = 3;
+export const PP_KEYWORD = _PP_KEYWORD;
+const _PP_NUMBER = 4;
+export const PP_NUMBER = _PP_NUMBER;
+const _PP_CHARACTER_CONSTANT = 5;
+export const PP_CHARACTER_CONSTANT = _PP_CHARACTER_CONSTANT;
+const _PP_STRING_LITERAL = 6;
+export const PP_STRING_LITERAL = _PP_STRING_LITERAL;
+const _PP_OPERATOR = 7;
+export const PP_OPERATOR = _PP_OPERATOR;
+const _PP_OTHER = 8;
+export const PP_OTHER = _PP_OTHER;
 
-type PPTokenType =
+export type PPTokenType =
     | typeof PP_HEADER_NAME
     | typeof PP_IDENTIFIER
     | typeof PP_KEYWORD
@@ -18,53 +26,96 @@ type PPTokenType =
     | typeof PP_OTHER
 ;
 
-const KEY_AUTO = 0;
-const KEY_BREAK = 1;
-const KEY_CASE = 2;
-const KEY_CHAR = 3;
-const KEY_CONST = 4;
-const KEY_CONTINUE = 5;
-const KEY_DEFAULT = 6;
-const KEY_DEFINE = 7;
-const KEY_DEFINED = 8;
-const KEY_DO = 9;
-const KEY_DOUBLE = 10;
-const KEY_ELIF = 11;
-const KEY_ELSE = 12;
-const KEY_ENDIF = 13;
-const KEY_ENUM = 14;
-const KEY_ERROR = 15;
-const KEY_EXTERN = 16;
-const KEY_FLOAT = 17;
-const KEY_FOR = 18;
-const KEY_GOTO = 19;
-const KEY_IF = 20;
-const KEY_IFDEF = 21;
-const KEY_IFNDEF = 22;
-const KEY_INCLUDE = 23;
-const KEY_INT = 24;
-const KEY_LINE = 25;
-const KEY_LONG = 26;
-const KEY_PRAGMA = 27;
-const KEY_REGISTER = 28;
-const KEY_RETURN = 29;
-const KEY_SHORT = 30;
-const KEY_SIGNED = 31;
-const KEY_SIZEOF = 32;
-const KEY_STATIC = 33;
-const KEY_STRUCT = 34;
-const KEY_SWITCH = 35;
-const KEY_TYPEDEF = 36;
-const KEY_UNDEF = 37;
-const KEY_UNION = 38;
-const KEY_UNSIGNED = 39;
-const KEY_VOID = 40;
-const KEY_VOLATILE = 41;
-const KEY_WHILE = 42;
+const _KEY_AUTO = 0;
+export const KEY_AUTO = _KEY_AUTO;
+const _KEY_BREAK = 1;
+export const KEY_BREAK = _KEY_BREAK;
+const _KEY_CASE = 2;
+export const KEY_CASE = _KEY_CASE;
+const _KEY_CHAR = 3;
+export const KEY_CHAR = _KEY_CHAR;
+const _KEY_CONST = 4;
+export const KEY_CONST = _KEY_CONST;
+const _KEY_CONTINUE = 5;
+export const KEY_CONTINUE = _KEY_CONTINUE;
+const _KEY_DEFAULT = 6;
+export const KEY_DEFAULT = _KEY_DEFAULT;
+const _KEY_DEFINE = 7;
+export const KEY_DEFINE = _KEY_DEFINE;
+const _KEY_DEFINED = 8;
+export const KEY_DEFINED = _KEY_DEFINED;
+const _KEY_DO = 9;
+export const KEY_DO = _KEY_DO;
+const _KEY_DOUBLE = 10;
+export const KEY_DOUBLE = _KEY_DOUBLE;
+const _KEY_ELIF = 11;
+export const KEY_ELIF = _KEY_ELIF;
+const _KEY_ELSE = 12;
+export const KEY_ELSE = _KEY_ELSE;
+const _KEY_ENDIF = 13;
+export const KEY_ENDIF = _KEY_ENDIF;
+const _KEY_ENUM = 14;
+export const KEY_ENUM = _KEY_ENUM;
+const _KEY_ERROR = 15;
+export const KEY_ERROR = _KEY_ERROR;
+const _KEY_EXTERN = 16;
+export const KEY_EXTERN = _KEY_EXTERN;
+const _KEY_FLOAT = 17;
+export const KEY_FLOAT = _KEY_FLOAT;
+const _KEY_FOR = 18;
+export const KEY_FOR = _KEY_FOR;
+const _KEY_GOTO = 19;
+export const KEY_GOTO = _KEY_GOTO;
+const _KEY_IF = 20;
+export const KEY_IF = _KEY_IF;
+const _KEY_IFDEF = 21;
+export const KEY_IFDEF = _KEY_IFDEF;
+const _KEY_IFNDEF = 22;
+export const KEY_IFNDEF = _KEY_IFNDEF;
+const _KEY_INCLUDE = 23;
+export const KEY_INCLUDE = _KEY_INCLUDE;
+const _KEY_INT = 24;
+export const KEY_INT = _KEY_INT;
+const _KEY_LINE = 25;
+export const KEY_LINE = _KEY_LINE;
+const _KEY_LONG = 26;
+export const KEY_LONG = _KEY_LONG;
+const _KEY_PRAGMA = 27;
+export const KEY_PRAGMA = _KEY_PRAGMA;
+const _KEY_REGISTER = 28;
+export const KEY_REGISTER = _KEY_REGISTER;
+const _KEY_RETURN = 29;
+export const KEY_RETURN = _KEY_RETURN;
+const _KEY_SHORT = 30;
+export const KEY_SHORT = _KEY_SHORT;
+const _KEY_SIGNED = 31;
+export const KEY_SIGNED = _KEY_SIGNED;
+const _KEY_SIZEOF = 32;
+export const KEY_SIZEOF = _KEY_SIZEOF;
+const _KEY_STATIC = 33;
+export const KEY_STATIC = _KEY_STATIC;
+const _KEY_STRUCT = 34;
+export const KEY_STRUCT = _KEY_STRUCT;
+const _KEY_SWITCH = 35;
+export const KEY_SWITCH = _KEY_SWITCH;
+const _KEY_TYPEDEF = 36;
+export const KEY_TYPEDEF = _KEY_TYPEDEF;
+const _KEY_UNDEF = 37;
+export const KEY_UNDEF = _KEY_UNDEF;
+const _KEY_UNION = 38;
+export const KEY_UNION = _KEY_UNION;
+const _KEY_UNSIGNED = 39;
+export const KEY_UNSIGNED = _KEY_UNSIGNED;
+const _KEY_VOID = 40;
+export const KEY_VOID = _KEY_VOID;
+const _KEY_VOLATILE = 41;
+export const KEY_VOLATILE = _KEY_VOLATILE;
+const _KEY_WHILE = 42;
+export const KEY_WHILE = _KEY_WHILE;
 
-const KEY_COUNT = 43;
+export const KEY_COUNT = 43;
 
-type Keyword =
+export type Keyword =
     | typeof KEY_AUTO
     | typeof KEY_BREAK
     | typeof KEY_CASE
@@ -110,82 +161,139 @@ type Keyword =
     | typeof KEY_WHILE
 ;
 
-const OP_EQUALS = 1;
-const OP_DOUBLE = 2;
-const OP_DOUBLE_EQUALS = 3;
+const _OP_EQUALS = 1;
+export const OP_EQUALS = _OP_EQUALS;
+const _OP_DOUBLE = 2;
+export const OP_DOUBLE = _OP_DOUBLE;
+const _OP_DOUBLE_EQUALS = 3;
+export const OP_DOUBLE_EQUALS = _OP_DOUBLE_EQUALS;
 
-const OP_PLUS = 1;
-const OP_PLUS_ASSIGN = 2;
-const OP_INCREMENT = 3;
+const _OP_PLUS = 1;
+export const OP_PLUS = _OP_PLUS;
+const _OP_PLUS_ASSIGN = 2;
+export const OP_PLUS_ASSIGN = _OP_PLUS_ASSIGN;
+const _OP_INCREMENT = 3;
+export const OP_INCREMENT = _OP_INCREMENT;
 
-const OP_MINUS = 4;
-const OP_MINUS_ASSIGN = 5;
-const OP_DECREMENT = 6;
-const OP_SUBTRACT = OP_MINUS;
-const OP_NEGATE = OP_MINUS;
+const _OP_MINUS = 4;
+export const OP_MINUS = _OP_MINUS;
+const _OP_MINUS_ASSIGN = 5;
+export const OP_MINUS_ASSIGN = _OP_MINUS_ASSIGN;
+const _OP_DECREMENT = 6;
+export const OP_DECREMENT = _OP_DECREMENT;
+const _OP_SUBTRACT = _OP_MINUS;
+export const OP_SUBTRACT = _OP_SUBTRACT;
+const _OP_NEGATE = _OP_MINUS;
+export const OP_NEGATE = _OP_NEGATE;
 
-const OP_AMPERSAND = 7;
-const OP_BITWISE_AND_ASSIGN = 8;
-const OP_LOGICAL_AND = 9;
-const OP_BITWISE_AND = OP_AMPERSAND;
-const OP_ADDRESS_OF = OP_AMPERSAND;
+const _OP_AMPERSAND = 7;
+export const OP_AMPERSAND = _OP_AMPERSAND;
+const _OP_BITWISE_AND_ASSIGN = 8;
+export const OP_BITWISE_AND_ASSIGN = _OP_BITWISE_AND_ASSIGN;
+const _OP_LOGICAL_AND = 9;
+export const OP_LOGICAL_AND = _OP_LOGICAL_AND;
+const _OP_BITWISE_AND = _OP_AMPERSAND;
+export const OP_BITWISE_AND = _OP_BITWISE_AND;
+const _OP_ADDRESS_OF = _OP_AMPERSAND;
+export const OP_ADDRESS_OF = _OP_ADDRESS_OF;
 
-const OP_BITWISE_OR = 10;
-const OP_BITWISE_OR_ASSIGN = 11;
-const OP_LOGICAL_OR = 12;
+const _OP_BITWISE_OR = 10;
+export const OP_BITWISE_OR = _OP_BITWISE_OR;
+const _OP_BITWISE_OR_ASSIGN = 11;
+export const OP_BITWISE_OR_ASSIGN = _OP_BITWISE_OR_ASSIGN;
+const _OP_LOGICAL_OR = 12;
+export const OP_LOGICAL_OR = _OP_LOGICAL_OR;
 
-const OP_LESS_THAN = 13;
-const OP_LESS_THAN_OR_EQUAL = 14;
-const OP_LEFT_SHIFT = 15;
-const OP_LEFT_SHIFT_ASSIGN = 16;
+const _OP_LESS_THAN = 13;
+export const OP_LESS_THAN = _OP_LESS_THAN;
+const _OP_LESS_THAN_OR_EQUAL = 14;
+export const OP_LESS_THAN_OR_EQUAL = _OP_LESS_THAN_OR_EQUAL;
+const _OP_LEFT_SHIFT = 15;
+export const OP_LEFT_SHIFT = _OP_LEFT_SHIFT;
+const _OP_LEFT_SHIFT_ASSIGN = 16;
+export const OP_LEFT_SHIFT_ASSIGN = _OP_LEFT_SHIFT_ASSIGN;
 
-const OP_GREATER_THAN = 17;
-const OP_GREATER_THAN_OR_EQUAL = 18;
-const OP_RIGHT_SHIFT = 19;
-const OP_RIGHT_SHIFT_ASSIGN = 20;
+const _OP_GREATER_THAN = 17;
+export const OP_GREATER_THAN = _OP_GREATER_THAN;
+const _OP_GREATER_THAN_OR_EQUAL = 18;
+export const OP_GREATER_THAN_OR_EQUAL = _OP_GREATER_THAN_OR_EQUAL;
+const _OP_RIGHT_SHIFT = 19;
+export const OP_RIGHT_SHIFT = _OP_RIGHT_SHIFT;
+const _OP_RIGHT_SHIFT_ASSIGN = 20;
+export const OP_RIGHT_SHIFT_ASSIGN = _OP_RIGHT_SHIFT_ASSIGN;
 
-const OP_LOGICAL_NOT = 21;
-const OP_NOT_EQUAL = 22;
+const _OP_LOGICAL_NOT = 21;
+export const OP_LOGICAL_NOT = _OP_LOGICAL_NOT;
+const _OP_NOT_EQUAL = 22;
+export const OP_NOT_EQUAL = _OP_NOT_EQUAL;
 
-const OP_MODULO = 23;
-const OP_MODULO_ASSIGN = 24;
+const _OP_MODULO = 23;
+export const OP_MODULO = _OP_MODULO;
+const _OP_MODULO_ASSIGN = 24;
+export const OP_MODULO_ASSIGN = _OP_MODULO_ASSIGN;
 
-const OP_ASTERISK = 25;
-const OP_MULTIPLY_ASSIGN = 26;
-const OP_MULTIPLY = OP_ASTERISK;
-const OP_DEREFERENCE = OP_ASTERISK;
+const _OP_ASTERISK = 25;
+export const OP_ASTERISK = _OP_ASTERISK;
+const _OP_MULTIPLY_ASSIGN = 26;
+export const OP_MULTIPLY_ASSIGN = _OP_MULTIPLY_ASSIGN;
+const _OP_MULTIPLY = _OP_ASTERISK;
+export const OP_MULTIPLY = _OP_MULTIPLY;
+const _OP_DEREFERENCE = _OP_ASTERISK;
+export const OP_DEREFERENCE = _OP_DEREFERENCE;
 
-const OP_ASSIGN = 27;
-const OP_EQUAL = 28;
+const _OP_ASSIGN = 27;
+export const OP_ASSIGN = _OP_ASSIGN;
+const _OP_EQUAL = 28;
+export const OP_EQUAL = _OP_EQUAL;
 
-const OP_XOR = 29;
-const OP_XOR_ASSIGN = 30;
+const _OP_XOR = 29;
+export const OP_XOR = _OP_XOR;
+const _OP_XOR_ASSIGN = 30;
+export const OP_XOR_ASSIGN = _OP_XOR_ASSIGN;
 
-const OP_DIVIDE = 31;
-const OP_DIVIDE_ASSIGN = 32;
+const _OP_DIVIDE = 31;
+export const OP_DIVIDE = _OP_DIVIDE;
+const _OP_DIVIDE_ASSIGN = 32;
+export const OP_DIVIDE_ASSIGN = _OP_DIVIDE_ASSIGN;
 
-const OP_STRINGIZE = 33;
-const OP_BITWISE_NOT = 34;
-const OP_CONCAT = 35;
+const _OP_STRINGIZE = 33;
+export const OP_STRINGIZE = _OP_STRINGIZE;
+const _OP_BITWISE_NOT = 34;
+export const OP_BITWISE_NOT = _OP_BITWISE_NOT;
+const _OP_CONCAT = 35;
+export const OP_CONCAT = _OP_CONCAT;
 
-const OP_PERIOD = 36;
-const OP_QUESTION = 37;
-const OP_COLON = 38;
-const OP_ELLIPSIS = 39;
+const _OP_PERIOD = 36;
+export const OP_PERIOD = _OP_PERIOD;
+const _OP_QUESTION = 37;
+export const OP_QUESTION = _OP_QUESTION;
+const _OP_COLON = 38;
+export const OP_COLON = _OP_COLON;
+const _OP_ELLIPSIS = 39;
+export const OP_ELLIPSIS = _OP_ELLIPSIS;
 
-const OP_LEFT_BRACKET = 40;
-const OP_RIGHT_BRACKET = 41;
-const OP_LEFT_PAREN = 42;
-const OP_RIGHT_PAREN = 43;
-const OP_LEFT_BRACE = 44;
-const OP_RIGHT_BRACE = 45;
-const OP_SEMICOLON = 46;
-const OP_COMMA = 47;
-const OP_ARROW = 48;
+const _OP_LEFT_BRACKET = 40;
+export const OP_LEFT_BRACKET = _OP_LEFT_BRACKET;
+const _OP_RIGHT_BRACKET = 41;
+export const OP_RIGHT_BRACKET = _OP_RIGHT_BRACKET;
+const _OP_LEFT_PAREN = 42;
+export const OP_LEFT_PAREN = _OP_LEFT_PAREN;
+const _OP_RIGHT_PAREN = 43;
+export const OP_RIGHT_PAREN = _OP_RIGHT_PAREN;
+const _OP_LEFT_BRACE = 44;
+export const OP_LEFT_BRACE = _OP_LEFT_BRACE;
+const _OP_RIGHT_BRACE = 45;
+export const OP_RIGHT_BRACE = _OP_RIGHT_BRACE;
+const _OP_SEMICOLON = 46;
+export const OP_SEMICOLON = _OP_SEMICOLON;
+const _OP_COMMA = 47;
+export const OP_COMMA = _OP_COMMA;
+const _OP_ARROW = 48;
+export const OP_ARROW = _OP_ARROW;
 
-const OP_COUNT = 49;
+export const OP_COUNT = 49;
 
-type Operator =
+export type Operator =
     | typeof OP_PLUS
     | typeof OP_PLUS_ASSIGN
     | typeof OP_INCREMENT
@@ -236,7 +344,7 @@ type Operator =
     | typeof OP_ARROW
 ;
 
-type Token =
+export type Token =
     | { type: typeof PP_HEADER_NAME, value: number, offset: number, length: number }
     | { type: typeof PP_IDENTIFIER, value: number, offset: number, length: number }
     | { type: typeof PP_KEYWORD, value: Keyword, offset: number, length: number }
@@ -247,7 +355,7 @@ type Token =
     | { type: typeof PP_OTHER, value: number, offset: number, length: number }
 ;
 
-interface TokenStore {
+export interface TokenStore {
     readonly tokens: number;
 
     add(type: typeof PP_HEADER_NAME, value: number, offset: number, length: number): void;
@@ -478,7 +586,7 @@ const KEYWORDS = [
 const keywordHash = new HashTable(256);
 KEYWORDS.forEach((kw, i) => keywordHash.add(hash_string(kw, 0, kw.length), i));
 
-function tokenizer(store: TokenStore, pool: StringPool, source: string) {
+export function tokenizer(store: TokenStore, pool: StringPool, source: string) {
     const ST_INITIAL = 0;
     const ST_NEWLINE = 1;
     const ST_PREPROCESSOR = 2;
@@ -491,7 +599,7 @@ function tokenizer(store: TokenStore, pool: StringPool, source: string) {
 		const offset = i;
 		const c = source.charCodeAt(i++);
         let j = i;
-		let type: PPTokenType = PP_OTHER;
+		let type: PPTokenType = _PP_OTHER;
         let value = 0;
 
 		switch (c) {
@@ -545,7 +653,7 @@ function tokenizer(store: TokenStore, pool: StringPool, source: string) {
                 const d = source.charCodeAt(i);
                 if (d === C_APOSTROPHE || d === C_QUOTE) {
                     i++;
-                    type = d === C_APOSTROPHE ? PP_CHARACTER_CONSTANT : PP_STRING_LITERAL;
+                    type = d === C_APOSTROPHE ? _PP_CHARACTER_CONSTANT : _PP_STRING_LITERAL;
                     state = ST_INITIAL;
                     while (i < source.length) {
                         const e = source.charCodeAt(i++);
@@ -615,7 +723,7 @@ function tokenizer(store: TokenStore, pool: StringPool, source: string) {
 		case C_SMALL_X:
 		case C_SMALL_Y:
 		case C_SMALL_Z:
-            type = PP_IDENTIFIER;
+            type = _PP_IDENTIFIER;
             let contains_splice = false;
             let hash = Math.imul(FNV_OFFSET ^ c, FNV_PRIME);
 			while (j < source.length) {
@@ -640,7 +748,7 @@ function tokenizer(store: TokenStore, pool: StringPool, source: string) {
                     const keyword = KEYWORDS[index];
                     if (keyword === undefined) throw new Error("Keyword not found in KEYWORDS array");
                     if (contains_splice ? splice_equals(source, offset, i, keyword) : i - offset === keyword.length && source.startsWith(keyword, offset)) {
-                        type = PP_KEYWORD;
+                        type = _PP_KEYWORD;
                         value = index;
                         break;
                     }
@@ -649,11 +757,11 @@ function tokenizer(store: TokenStore, pool: StringPool, source: string) {
                 index = keywordHash.index(slot);
             }
 
-            if (type === PP_IDENTIFIER) {
+            if (type === _PP_IDENTIFIER) {
                 value = pool.intern(source, offset, i, hash, contains_splice);
             }
 
-            if (state == ST_PREPROCESSOR && value === KEY_INCLUDE) {
+            if (state == ST_PREPROCESSOR && value === _KEY_INCLUDE) {
 				state = ST_INCLUDE;
 			} else {
 				state = ST_INITIAL;
@@ -661,13 +769,13 @@ function tokenizer(store: TokenStore, pool: StringPool, source: string) {
 			break;
 
 		case C_PERIOD:
-            type = PP_OPERATOR;
-            value = OP_PERIOD;
+            type = _PP_OPERATOR;
+            value = _OP_PERIOD;
             state = ST_INITIAL;
             while (j < source.length) {
                 const d = source.charCodeAt(j);
                 if (d >= C_ZERO && d <= C_NINE) {
-                    type = PP_NUMBER;
+                    type = _PP_NUMBER;
                     value = 0;
                     j = i = j + 1;
                 } else if (d === C_PERIOD) {
@@ -676,7 +784,7 @@ function tokenizer(store: TokenStore, pool: StringPool, source: string) {
                         const e = source.charCodeAt(j);
                         if (e === C_PERIOD) {
                             j = i = j + 1;
-                            value = OP_ELLIPSIS;
+                            value = _OP_ELLIPSIS;
                         } else if (e === C_BACKSLASH || e === C_QUESTION) {
                             if ((skip_index = skip_splice(source, j)) !== j) {
                                 j = skip_index;
@@ -694,7 +802,7 @@ function tokenizer(store: TokenStore, pool: StringPool, source: string) {
                 break;
             }
 
-            if (type !== PP_NUMBER) {
+            if (type !== _PP_NUMBER) {
                 break;
             }
 
@@ -710,7 +818,7 @@ function tokenizer(store: TokenStore, pool: StringPool, source: string) {
 		case C_SEVEN:
 		case C_EIGHT:
 		case C_NINE:
-			type = PP_NUMBER;
+			type = _PP_NUMBER;
 			state = ST_INITIAL;
 			while (j < source.length) {
 				const d = source.charCodeAt(j);
@@ -746,7 +854,7 @@ function tokenizer(store: TokenStore, pool: StringPool, source: string) {
 
 		case C_QUOTE:
 			if (state === ST_INCLUDE) {
-				type = PP_HEADER_NAME;
+				type = _PP_HEADER_NAME;
 				state = ST_INITIAL;
 				while (i < source.length) {
 					const d = source.charCodeAt(i++);
@@ -760,7 +868,7 @@ function tokenizer(store: TokenStore, pool: StringPool, source: string) {
 			/* continue into string literal */
 
 		case C_APOSTROPHE:
-			type = c === C_APOSTROPHE ? PP_CHARACTER_CONSTANT : PP_STRING_LITERAL;
+			type = c === C_APOSTROPHE ? _PP_CHARACTER_CONSTANT : _PP_STRING_LITERAL;
 			state = ST_INITIAL;
 			while (i < source.length) {
 				const d = source.charCodeAt(i++);
@@ -775,53 +883,53 @@ function tokenizer(store: TokenStore, pool: StringPool, source: string) {
 			break;
 
 		case C_LPAREN:
-			type = PP_OPERATOR;
-			value = OP_LEFT_PAREN;
+			type = _PP_OPERATOR;
+			value = _OP_LEFT_PAREN;
 			state = ST_INITIAL;
 			break;
 		case C_RPAREN:
-			type = PP_OPERATOR;
-			value = OP_RIGHT_PAREN;
+			type = _PP_OPERATOR;
+			value = _OP_RIGHT_PAREN;
 			state = ST_INITIAL;
 			break;
 		case C_COLON:
-			type = PP_OPERATOR;
-			value = OP_COLON;
+			type = _PP_OPERATOR;
+			value = _OP_COLON;
 			state = ST_INITIAL;
 			break;
 		case C_SEMICOLON:
-			type = PP_OPERATOR;
-			value = OP_SEMICOLON;
+			type = _PP_OPERATOR;
+			value = _OP_SEMICOLON;
 			state = ST_INITIAL;
 			break;
 		case C_COMMA:
-			type = PP_OPERATOR;
-			value = OP_COMMA;
+			type = _PP_OPERATOR;
+			value = _OP_COMMA;
 			state = ST_INITIAL;
 			break;
 		case C_LBRACKET:
-			type = PP_OPERATOR;
-			value = OP_LEFT_BRACKET;
+			type = _PP_OPERATOR;
+			value = _OP_LEFT_BRACKET;
 			state = ST_INITIAL;
 			break;
 		case C_RBRACKET:
-			type = PP_OPERATOR;
-			value = OP_RIGHT_BRACKET;
+			type = _PP_OPERATOR;
+			value = _OP_RIGHT_BRACKET;
 			state = ST_INITIAL;
 			break;
 		case C_LBRACE:
-			type = PP_OPERATOR;
-			value = OP_LEFT_BRACE;
+			type = _PP_OPERATOR;
+			value = _OP_LEFT_BRACE;
 			state = ST_INITIAL;
 			break;
 		case C_RBRACE:
-			type = PP_OPERATOR;
-			value = OP_RIGHT_BRACE;
+			type = _PP_OPERATOR;
+			value = _OP_RIGHT_BRACE;
 			state = ST_INITIAL;
 			break;
 		case C_TILDE:
-			type = PP_OPERATOR;
-			value = OP_BITWISE_NOT;
+			type = _PP_OPERATOR;
+			value = _OP_BITWISE_NOT;
 			state = ST_INITIAL;
 			break;
 
@@ -852,45 +960,45 @@ function tokenizer(store: TokenStore, pool: StringPool, source: string) {
                 }
                 switch (d) {
                 case C_EQUALS:
-                    type = PP_OPERATOR;
-                    value = OP_STRINGIZE;
+                    type = _PP_OPERATOR;
+                    value = _OP_STRINGIZE;
                     i += 2;
                     break;
                 case C_APOSTROPHE:
-                    type = PP_OPERATOR;
-                    value = OP_QUESTION;
+                    type = _PP_OPERATOR;
+                    value = _OP_QUESTION;
                     i += 2;
                     break;
                 case C_LPAREN:
-                    type = PP_OPERATOR;
-                    value = OP_LEFT_BRACKET;
+                    type = _PP_OPERATOR;
+                    value = _OP_LEFT_BRACKET;
                     i += 2;
                     break;
                 case C_RPAREN:
-                    type = PP_OPERATOR;
-                    value = OP_RIGHT_BRACKET;
+                    type = _PP_OPERATOR;
+                    value = _OP_RIGHT_BRACKET;
                     i += 2;
                     break;
                 case C_EXCLAMATION:
-                    type = PP_OPERATOR;
-                    value = OP_BITWISE_OR;
+                    type = _PP_OPERATOR;
+                    value = _OP_BITWISE_OR;
                     i += 2;
                     break;
                 case C_LESS:
-                    type = PP_OPERATOR;
-                    value = OP_LEFT_BRACE;
+                    type = _PP_OPERATOR;
+                    value = _OP_LEFT_BRACE;
                     i += 2;
                     break;
                 case C_GREATER:
-                    type = PP_OPERATOR;
-                    value = OP_RIGHT_BRACE;
+                    type = _PP_OPERATOR;
+                    value = _OP_RIGHT_BRACE;
                     i += 2;
                     break;
                 }
             }
-            if (type === PP_OTHER) {
-                type = PP_OPERATOR;
-                value = OP_QUESTION;
+            if (type === _PP_OTHER) {
+                type = _PP_OPERATOR;
+                value = _OP_QUESTION;
             }
             state = ST_INITIAL;
 			break;
@@ -903,17 +1011,17 @@ function tokenizer(store: TokenStore, pool: StringPool, source: string) {
             break;
 
 		case C_HASH:
-			type = PP_OPERATOR;
-			value = OP_STRINGIZE;
+			type = _PP_OPERATOR;
+			value = _OP_STRINGIZE;
             while (j < source.length) {
                 const d = source.charCodeAt(j);
                 if (d === C_HASH) {
                     i = j + 1;
-                    value = OP_CONCAT;
+                    value = _OP_CONCAT;
                     state = ST_INITIAL;
                 } else if (d === C_QUESTION && j + 2 < source.length && source.charCodeAt(j + 1) === C_QUESTION && source.charCodeAt(j + 2) === C_EQUALS) {
                     i = j + 3;
-                    value = OP_CONCAT;
+                    value = _OP_CONCAT;
                     state = ST_INITIAL;
                 } else if (d === C_BACKSLASH || d === C_QUESTION) {
                     if ((skip_index = skip_splice(source, j)) !== j) {
@@ -933,17 +1041,17 @@ function tokenizer(store: TokenStore, pool: StringPool, source: string) {
 		case C_AMPERSAND:
 		case C_BAR:
 		case C_PLUS:
-            type = PP_OPERATOR;
-            value = c === C_PLUS ? OP_PLUS : c === C_AMPERSAND ? OP_AMPERSAND : OP_BITWISE_OR;
+            type = _PP_OPERATOR;
+            value = c === C_PLUS ? _OP_PLUS : c === C_AMPERSAND ? _OP_AMPERSAND : _OP_BITWISE_OR;
 			state = ST_INITIAL;
             while (j < source.length) {
                 const d = source.charCodeAt(j);
                 if (d === c) {
                     i = j + 1;
-                    value = value + OP_DOUBLE;
+                    value = value + _OP_DOUBLE;
                 } else if (d === C_EQUALS) {
                     i = j + 1;
-                    value = value + OP_EQUALS;
+                    value = value + _OP_EQUALS;
                 } else if (d === C_BACKSLASH || d === C_QUESTION) {
                     if ((skip_index = skip_splice(source, j)) !== j) {
                         j = skip_index;
@@ -955,20 +1063,20 @@ function tokenizer(store: TokenStore, pool: StringPool, source: string) {
 			break;
 		
 		case C_HYPHEN:
-            type = PP_OPERATOR;
-			value = OP_MINUS;
+            type = _PP_OPERATOR;
+			value = _OP_MINUS;
 			state = ST_INITIAL;
             while (j < source.length) {
                 const d = source.charCodeAt(j);
 			    if (d === C_HYPHEN) {
                     i = j + 1;
-			        value = value + OP_DOUBLE;
+			        value = value + _OP_DOUBLE;
 			    } else if (d === C_EQUALS) {
 			        i = j + 1;
-			        value = value + OP_EQUALS;
+			        value = value + _OP_EQUALS;
 			    } else if (d === C_GREATER) {
 			        i = j + 1;
-			        value = OP_ARROW;
+			        value = _OP_ARROW;
                 } else if (d === C_BACKSLASH || d === C_QUESTION) {
                     if ((skip_index = skip_splice(source, j)) !== j) {
                         j = skip_index;
@@ -981,7 +1089,7 @@ function tokenizer(store: TokenStore, pool: StringPool, source: string) {
 
 		case C_LESS:
 			if (state === ST_INCLUDE) {
-				type = PP_HEADER_NAME;
+				type = _PP_HEADER_NAME;
 				state = ST_INITIAL;
 				while (i < source.length) {
 					const d = source.charCodeAt(i++);
@@ -996,19 +1104,19 @@ function tokenizer(store: TokenStore, pool: StringPool, source: string) {
 
         /* x, xx, x=, or xx= */
 		case C_GREATER:
-			type = PP_OPERATOR;
-			value = c === C_GREATER ? OP_GREATER_THAN : OP_LESS_THAN;
+			type = _PP_OPERATOR;
+			value = c === C_GREATER ? _OP_GREATER_THAN : _OP_LESS_THAN;
 			state = ST_INITIAL;
             while (j < source.length) {
                 const d = source.charCodeAt(j);
                 if (d === c) {
                     j = i = j + 1;
-                    value = (value + OP_DOUBLE) as PPTokenType;
+                    value = (value + _OP_DOUBLE) as PPTokenType;
                     while (j < source.length) {
                         const e = source.charCodeAt(j);
                         if (e === C_EQUALS) {
                             i = j + 1;
-                            value = (value + OP_DOUBLE_EQUALS) as PPTokenType;
+                            value = (value + _OP_DOUBLE_EQUALS) as PPTokenType;
                         } else if (e === C_BACKSLASH || e === C_QUESTION) {
                             if ((skip_index = skip_splice(source, j)) !== j) {
                                 j = skip_index;
@@ -1019,7 +1127,7 @@ function tokenizer(store: TokenStore, pool: StringPool, source: string) {
                     }
                 } else if (d === C_EQUALS) {
                     i = j + 1;
-                    value = (value + OP_EQUALS) as PPTokenType;
+                    value = (value + _OP_EQUALS) as PPTokenType;
                 } else if (d === C_BACKSLASH || d === C_QUESTION) {
                     if ((skip_index = skip_splice(source, j)) !== j) {
                         j = skip_index;
@@ -1036,18 +1144,18 @@ function tokenizer(store: TokenStore, pool: StringPool, source: string) {
 		case C_ASTERISK:
 		case C_EQUALS:
         case C_CARET:
-            type = PP_OPERATOR;
-            value = c === C_EXCLAMATION ? OP_LOGICAL_NOT
-                : c === C_PERCENT ? OP_MODULO
-                : c === C_ASTERISK ? OP_ASTERISK
-                : c === C_EQUALS ? OP_ASSIGN
-                : OP_XOR;
+            type = _PP_OPERATOR;
+            value = c === C_EXCLAMATION ? _OP_LOGICAL_NOT
+                : c === C_PERCENT ? _OP_MODULO
+                : c === C_ASTERISK ? _OP_ASTERISK
+                : c === C_EQUALS ? _OP_ASSIGN
+                : _OP_XOR;
 			state = ST_INITIAL;
             while (j < source.length) {
                 const d = source.charCodeAt(j);
                 if (d === C_EQUALS) {
                     i = j + 1;
-                    value = (value + OP_EQUALS) as PPTokenType;
+                    value = (value + _OP_EQUALS) as PPTokenType;
                 } else if (d === C_BACKSLASH || d === C_QUESTION) {
                     if ((skip_index = skip_splice(source, j)) !== j) {
                         j = skip_index;
@@ -1059,16 +1167,16 @@ function tokenizer(store: TokenStore, pool: StringPool, source: string) {
 			break;
 
 		case C_SLASH:
-            type = PP_OPERATOR;
-            value = OP_DIVIDE;
+            type = _PP_OPERATOR;
+            value = _OP_DIVIDE;
             state = ST_INITIAL;
             while (j < source.length) {
                 const d = source.charCodeAt(j);
                 if (d === C_EQUALS) {
                     i = j + 1;
-                    value = (value + OP_EQUALS) as PPTokenType;
+                    value = (value + _OP_EQUALS) as PPTokenType;
                 } else if (d == C_ASTERISK) {
-                    type = PP_OTHER;
+                    type = _PP_OTHER;
                     while (i < source.length) {
                         const e = source.charCodeAt(i++);
                         if (e === C_ASTERISK) {
@@ -1085,7 +1193,7 @@ function tokenizer(store: TokenStore, pool: StringPool, source: string) {
                 }
                 break;
 			}
-            if (type === PP_OTHER) {
+            if (type === _PP_OTHER) {
                 continue;
             }
             break;
@@ -1175,7 +1283,7 @@ function skip_splice(source: string, i: number): number {
 	return skip_index;
 }
 
-class ArrayTokenStore implements TokenStore {
+export class ArrayTokenStore implements TokenStore {
     #tokens: Array<Token>;
     tokens: number;
 
@@ -1226,7 +1334,7 @@ class ArrayTokenStore implements TokenStore {
     }
 }
 
-class BufferTokenStore implements TokenStore {
+export class BufferTokenStore implements TokenStore {
     #array: Int32Array<ArrayBuffer>;
     tokens: number;
 
@@ -1293,13 +1401,13 @@ class BufferTokenStore implements TokenStore {
     }
 }
 
-interface StringPool {
+export interface StringPool {
     readonly strings: ReadonlyArray<string>;
 
     intern(source: string, offset: number, i: number, hash: number, contains_splice: boolean): number;
 }
 
-class MapStringPool implements StringPool {
+export class MapStringPool implements StringPool {
     strings: string[];
     map: Map<string, number>;
 
@@ -1319,7 +1427,7 @@ class MapStringPool implements StringPool {
     }
 }
 
-class HashTableStringPool implements StringPool {
+export class HashTableStringPool implements StringPool {
     strings: string[];
     #table: HashTable;
 
@@ -1355,126 +1463,3 @@ class HashTableStringPool implements StringPool {
     }
 }
 
-export {
-    PP_HEADER_NAME,
-    PP_IDENTIFIER,
-    PP_KEYWORD,
-    PP_NUMBER,
-    PP_CHARACTER_CONSTANT,
-    PP_STRING_LITERAL,
-    PP_OPERATOR,
-    PP_OTHER,
-    type PPTokenType,
-    KEY_AUTO,
-    KEY_BREAK,
-    KEY_CASE,
-    KEY_CHAR,
-    KEY_CONST,
-    KEY_CONTINUE,
-    KEY_DEFAULT,
-    KEY_DEFINE,
-    KEY_DEFINED,
-    KEY_DO,
-    KEY_DOUBLE,
-    KEY_ELIF,
-    KEY_ELSE,
-    KEY_ENDIF,
-    KEY_ENUM,
-    KEY_ERROR,
-    KEY_EXTERN,
-    KEY_FLOAT,
-    KEY_FOR,
-    KEY_GOTO,
-    KEY_IF,
-    KEY_IFDEF,
-    KEY_IFNDEF,
-    KEY_INCLUDE,
-    KEY_INT,
-    KEY_LINE,
-    KEY_LONG,
-    KEY_PRAGMA,
-    KEY_REGISTER,
-    KEY_RETURN,
-    KEY_SHORT,
-    KEY_SIGNED,
-    KEY_SIZEOF,
-    KEY_STATIC,
-    KEY_STRUCT,
-    KEY_SWITCH,
-    KEY_TYPEDEF,
-    KEY_UNDEF,
-    KEY_UNION,
-    KEY_UNSIGNED,
-    KEY_VOID,
-    KEY_VOLATILE,
-    KEY_WHILE,
-    KEY_COUNT,
-    type Keyword,
-    OP_EQUALS,
-    OP_DOUBLE,
-    OP_DOUBLE_EQUALS,
-    OP_PLUS,
-    OP_PLUS_ASSIGN,
-    OP_INCREMENT,
-    OP_MINUS,
-    OP_MINUS_ASSIGN,
-    OP_DECREMENT,
-    OP_SUBTRACT,
-    OP_NEGATE,
-    OP_AMPERSAND,
-    OP_BITWISE_AND_ASSIGN,
-    OP_LOGICAL_AND,
-    OP_BITWISE_AND,
-    OP_ADDRESS_OF,
-    OP_BITWISE_OR,
-    OP_BITWISE_OR_ASSIGN,
-    OP_LOGICAL_OR,
-    OP_LESS_THAN,
-    OP_LESS_THAN_OR_EQUAL,
-    OP_LEFT_SHIFT,
-    OP_LEFT_SHIFT_ASSIGN,
-    OP_GREATER_THAN,
-    OP_GREATER_THAN_OR_EQUAL,
-    OP_RIGHT_SHIFT,
-    OP_RIGHT_SHIFT_ASSIGN,
-    OP_LOGICAL_NOT,
-    OP_NOT_EQUAL,
-    OP_MODULO,
-    OP_MODULO_ASSIGN,
-    OP_ASTERISK,
-    OP_MULTIPLY_ASSIGN,
-    OP_MULTIPLY,
-    OP_DEREFERENCE,
-    OP_ASSIGN,
-    OP_EQUAL,
-    OP_XOR,
-    OP_XOR_ASSIGN,
-    OP_DIVIDE,
-    OP_DIVIDE_ASSIGN,
-    OP_STRINGIZE,
-    OP_BITWISE_NOT,
-    OP_CONCAT,
-    OP_PERIOD,
-    OP_QUESTION,
-    OP_COLON,
-    OP_ELLIPSIS,
-    OP_LEFT_BRACKET,
-    OP_RIGHT_BRACKET,
-    OP_LEFT_PAREN,
-    OP_RIGHT_PAREN,
-    OP_LEFT_BRACE,
-    OP_RIGHT_BRACE,
-    OP_SEMICOLON,
-    OP_COMMA,
-    OP_ARROW,
-    OP_COUNT,
-    type Operator,
-    type Token,
-    type TokenStore,
-    tokenizer,
-    ArrayTokenStore,
-    BufferTokenStore,
-    type StringPool,
-    MapStringPool,
-    HashTableStringPool,
-};
