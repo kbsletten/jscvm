@@ -1,4 +1,4 @@
-import type { PPTokenType, Tokens } from "./tokenizer.js";
+import type { PPTokenType, Tokens, TokenType } from "./tokenizer.js";
 
 const C_TAB = 0x09;
 const C_LINE_FEED = 0x0A;
@@ -65,6 +65,7 @@ const C_CAPITAL_Z = 0x5A;
 const C_LBRACKET = 0x5B;
 const C_BACKSLASH = 0x5C;
 const C_RBRACKET = 0x5D;
+const C_CARET = 0x5E;
 const C_UNDERSCORE = 0x5F;
 const C_SMALL_A = 0x61;
 const C_SMALL_B = 0x62;
@@ -102,8 +103,56 @@ const PP_IDENTIFIER = 2;
 const PP_NUMBER = 3;
 const PP_CHARACTER_CONSTANT = 4;
 const PP_STRING_LITERAL = 5;
-const PP_OPERATOR = 6;
 const PP_OTHER = 7;
+const PP_MASK = 7;
+
+
+const OP_EQUALS = 8;
+const OP_DOUBLE = 16;
+const OP_DOUBLE_EQUALS = 32;
+
+const OP_PLUS = 14;
+
+const OP_MINUS = 38;
+
+const OP_AMPERSAND = 62;
+
+const OP_BITWISE_OR = 86;
+
+const OP_LESS_THAN = 110;
+
+const OP_GREATER_THAN = 150;
+
+const OP_LOGICAL_NOT = 190;
+
+const OP_MODULO = 206;
+
+const OP_ASTERISK = 222;
+
+const OP_ASSIGN = 238;
+
+const OP_XOR = 254;
+
+const OP_DIVIDE = 270;
+
+const OP_STRINGIZE = 286;
+const OP_BITWISE_NOT = 294;
+const OP_CONCAT = 302;
+
+const OP_PERIOD = 310;
+const OP_QUESTION = 318;
+const OP_COLON = 326;
+const OP_ELLIPSIS = 334;
+
+const OP_LEFT_BRACKET = 342;
+const OP_RIGHT_BRACKET = 350;
+const OP_LEFT_PAREN = 358;
+const OP_RIGHT_PAREN = 366;
+const OP_LEFT_BRACE = 374;
+const OP_RIGHT_BRACE = 382;
+const OP_SEMICOLON = 390;
+const OP_COMMA = 398;
+const OP_ARROW = 406;
 
 const ST_INITIAL = 0;
 const ST_NEWLINE = 1;
@@ -111,15 +160,23 @@ const ST_PREPROCESSOR = 2;
 const ST_INCLUDE = 3;
 
 class ArrayTokens implements Tokens {
-    #tokens: Array<{ type: PPTokenType, offset: number, length: number }>;
+    #tokens: Array<{ type: TokenType, offset: number, length: number }>;
     readonly tokens: number;
 
-    constructor(tokens: Array<{ type: PPTokenType, offset: number, length: number }>) {
+    constructor(tokens: Array<{ type: TokenType, offset: number, length: number }>) {
         this.#tokens = tokens;
         this.tokens = tokens.length;
     }
 
     pp_type(i: number): PPTokenType {
+        const token = this.#tokens[i];
+        if (!token) {
+            throw new Error(`Token at index ${i} does not exist`);
+        }
+        return (token.type & PP_MASK) as PPTokenType;
+    }
+
+    type(i: number): TokenType {
         const token = this.#tokens[i];
         if (!token) {
             throw new Error(`Token at index ${i} does not exist`);
@@ -149,7 +206,7 @@ class ArrayTokens implements Tokens {
 }
 
 export function array_tokenizer(source: string): ArrayTokens {
-	let tokens: Array<{ type: PPTokenType, offset: number, length: number }> = [];
+	let tokens: Array<{ type: TokenType, offset: number, length: number }> = [];
 	let i = 0;
     let skip_index;
 	let state = ST_NEWLINE;
@@ -157,7 +214,7 @@ export function array_tokenizer(source: string): ArrayTokens {
 		const offset = i;
 		const c = source.charCodeAt(i++);
         let j = i;
-		let type: PPTokenType = PP_OTHER;
+		let type: TokenType = PP_OTHER;
 
 		switch (c) {
 		case C_LINE_FEED:
@@ -306,7 +363,7 @@ export function array_tokenizer(source: string): ArrayTokens {
 			break;
 
 		case C_PERIOD:
-            type = PP_OPERATOR;
+            type = OP_PERIOD;
             state = ST_INITIAL;
             while (j < source.length) {
                 const d = source.charCodeAt(j);
@@ -319,6 +376,7 @@ export function array_tokenizer(source: string): ArrayTokens {
                         const e = source.charCodeAt(j);
                         if (e === C_PERIOD) {
                             j = i = j + 1;
+                            type = OP_ELLIPSIS;
                         } else if (e === C_BACKSLASH || e === C_QUESTION) {
                             if ((skip_index = skip_splice(source, j)) !== j) {
                                 j = skip_index;
@@ -336,7 +394,7 @@ export function array_tokenizer(source: string): ArrayTokens {
                 break;
             }
 
-            if (type === PP_OPERATOR) {
+            if (type !== PP_NUMBER) {
                 break;
             }
 
@@ -417,16 +475,43 @@ export function array_tokenizer(source: string): ArrayTokens {
 			break;
 
 		case C_LPAREN:
+			type = OP_LEFT_PAREN;
+			state = ST_INITIAL;
+			break;
 		case C_RPAREN:
+			type = OP_RIGHT_PAREN;
+			state = ST_INITIAL;
+			break;
 		case C_COLON:
+			type = OP_COLON;
+			state = ST_INITIAL;
+			break;
 		case C_SEMICOLON:
+			type = OP_SEMICOLON;
+			state = ST_INITIAL;
+			break;
 		case C_COMMA:
+			type = OP_COMMA;
+			state = ST_INITIAL;
+			break;
 		case C_LBRACKET:
+			type = OP_LEFT_BRACKET;
+			state = ST_INITIAL;
+			break;
 		case C_RBRACKET:
+			type = OP_RIGHT_BRACKET;
+			state = ST_INITIAL;
+			break;
 		case C_LBRACE:
+			type = OP_LEFT_BRACE;
+			state = ST_INITIAL;
+			break;
 		case C_RBRACE:
+			type = OP_RIGHT_BRACE;
+			state = ST_INITIAL;
+			break;
 		case C_TILDE:
-			type = PP_OPERATOR;
+			type = OP_BITWISE_NOT;
 			state = ST_INITIAL;
 			break;
 
@@ -458,17 +543,38 @@ export function array_tokenizer(source: string): ArrayTokens {
                 }
                 switch (d) {
                 case C_EQUALS:
+                    type = OP_STRINGIZE;
+                    i += 2;
+                    break;
                 case C_APOSTROPHE:
+                    type = OP_QUESTION;
+                    i += 2;
+                    break;
                 case C_LPAREN:
+                    type = OP_LEFT_BRACKET;
+                    i += 2;
+                    break;
                 case C_RPAREN:
+                    type = OP_RIGHT_BRACKET;
+                    i += 2;
+                    break;
                 case C_EXCLAMATION:
+                    type = OP_BITWISE_OR;
+                    i += 2;
+                    break;
                 case C_LESS:
+                    type = OP_LEFT_BRACE;
+                    i += 2;
+                    break;
                 case C_GREATER:
+                    type = OP_RIGHT_BRACE;
                     i += 2;
                     break;
                 }
             }
-            type = PP_OPERATOR;
+            if (type === PP_OTHER) {
+                type = OP_QUESTION;
+            }
             state = ST_INITIAL;
 			break;
         
@@ -480,14 +586,16 @@ export function array_tokenizer(source: string): ArrayTokens {
             break;
 
 		case C_HASH:
-			type = PP_OPERATOR;
+			type = OP_STRINGIZE;
             while (j < source.length) {
                 const d = source.charCodeAt(j);
                 if (d === C_HASH) {
                     i = j + 1;
+                    type = OP_CONCAT;
                     state = ST_INITIAL;
                 } else if (d === C_QUESTION && j + 2 < source.length && source.charCodeAt(j + 1) === C_QUESTION && source.charCodeAt(j + 2) === C_EQUALS) {
                     i = j + 3;
+                    type = OP_STRINGIZE;
                     state = ST_INITIAL;
                 } else if (d === C_BACKSLASH || d === C_QUESTION) {
                     if ((skip_index = skip_splice(source, j)) !== j) {
@@ -507,12 +615,16 @@ export function array_tokenizer(source: string): ArrayTokens {
 		case C_AMPERSAND:
 		case C_BAR:
 		case C_PLUS:
-			type = PP_OPERATOR;
+            type = c === C_PLUS ? OP_PLUS : c === C_AMPERSAND ? OP_AMPERSAND : OP_BITWISE_OR;
 			state = ST_INITIAL;
             while (j < source.length) {
                 const d = source.charCodeAt(j);
-                if (d === c || d === C_EQUALS) {
+                if (d === c) {
                     i = j + 1;
+                    type = (type + OP_DOUBLE) as PPTokenType;
+                } else if (d === C_EQUALS) {
+                    i = j + 1;
+                    type = (type + OP_EQUALS) as PPTokenType;
                 } else if (d === C_BACKSLASH || d === C_QUESTION) {
                     if ((skip_index = skip_splice(source, j)) !== j) {
                         j = skip_index;
@@ -524,12 +636,19 @@ export function array_tokenizer(source: string): ArrayTokens {
 			break;
 		
 		case C_HYPHEN:
-			type = PP_OPERATOR;
+			type = OP_MINUS;
 			state = ST_INITIAL;
             while (j < source.length) {
                 const d = source.charCodeAt(j);
-                if (d === C_HYPHEN || d === C_EQUALS || d === C_GREATER) {
+			    if (d === C_HYPHEN) {
                     i = j + 1;
+			        type = (type + OP_DOUBLE) as PPTokenType;
+			    } else if (d === C_EQUALS) {
+			        i = j + 1;
+			        type = (type + OP_EQUALS) as PPTokenType;
+			    } else if (d === C_GREATER) {
+			        i = j + 1;
+			        type = OP_ARROW;
                 } else if (d === C_BACKSLASH || d === C_QUESTION) {
                     if ((skip_index = skip_splice(source, j)) !== j) {
                         j = skip_index;
@@ -555,18 +674,20 @@ export function array_tokenizer(source: string): ArrayTokens {
 
 			/* continue into less-than operator */
 
-        /* x, xx, x=, xx=, or xxx */
+        /* x, xx, x=, or xx= */
 		case C_GREATER:
-			type = PP_OPERATOR;
+			type = c === C_GREATER ? OP_GREATER_THAN : OP_LESS_THAN;
 			state = ST_INITIAL;
             while (j < source.length) {
                 const d = source.charCodeAt(j);
                 if (d === c) {
                     j = i = j + 1;
+                    type = (type + OP_DOUBLE) as PPTokenType;
                     while (j < source.length) {
                         const e = source.charCodeAt(j);
-                        if (e === c || e === C_EQUALS) {
+                        if (e === C_EQUALS) {
                             i = j + 1;
+                            type = (type + OP_DOUBLE_EQUALS) as PPTokenType;
                         } else if (e === C_BACKSLASH || e === C_QUESTION) {
                             if ((skip_index = skip_splice(source, j)) !== j) {
                                 j = skip_index;
@@ -577,6 +698,7 @@ export function array_tokenizer(source: string): ArrayTokens {
                     }
                 } else if (d === C_EQUALS) {
                     i = j + 1;
+                    type = (type + OP_EQUALS) as PPTokenType;
                 } else if (d === C_BACKSLASH || d === C_QUESTION) {
                     if ((skip_index = skip_splice(source, j)) !== j) {
                         j = skip_index;
@@ -592,12 +714,18 @@ export function array_tokenizer(source: string): ArrayTokens {
 		case C_PERCENT:
 		case C_ASTERISK:
 		case C_EQUALS:
-			type = PP_OPERATOR;
+        case C_CARET:
+            type = c === C_EXCLAMATION ? OP_LOGICAL_NOT
+                : c === C_PERCENT ? OP_MODULO
+                : c === C_ASTERISK ? OP_ASTERISK
+                : c === C_EQUALS ? OP_ASSIGN
+                : OP_XOR;
 			state = ST_INITIAL;
             while (j < source.length) {
                 const d = source.charCodeAt(j);
                 if (d === C_EQUALS) {
                     i = j + 1;
+                    type = (type + OP_EQUALS) as PPTokenType;
                 } else if (d === C_BACKSLASH || d === C_QUESTION) {
                     if ((skip_index = skip_splice(source, j)) !== j) {
                         j = skip_index;
@@ -609,12 +737,13 @@ export function array_tokenizer(source: string): ArrayTokens {
 			break;
 
 		case C_SLASH:
-            type = PP_OPERATOR;
+            type = OP_DIVIDE;
             state = ST_INITIAL;
             while (j < source.length) {
                 const d = source.charCodeAt(j);
                 if (d === C_EQUALS) {
                     i = j + 1;
+                    type = (type + OP_EQUALS) as PPTokenType;
                 } else if (d == C_ASTERISK) {
                     state = PP_OTHER;
                     while (i < source.length) {
@@ -633,7 +762,7 @@ export function array_tokenizer(source: string): ArrayTokens {
                 }
                 break;
 			}
-            if (type === PP_OPERATOR) {
+            if (type !== PP_OTHER) {
     			break;
             }
             continue;
