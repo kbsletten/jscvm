@@ -106,6 +106,10 @@ const PP_STRING_LITERAL = 5;
 const PP_OTHER = 7;
 const PP_MASK = 7;
 
+const KEY_INCLUDE = 194;
+
+const KEY_COUNT = 43;
+
 const OP_EQUALS = 8;
 const OP_DOUBLE = 16;
 const OP_DOUBLE_EQUALS = 32;
@@ -159,12 +163,10 @@ const ST_PREPROCESSOR = 2;
 const ST_INCLUDE = 3;
 
 class BufferTokens implements Tokens {
-    #buffer: ArrayBuffer;
     #array: Int32Array;
     tokens: number;
 
-    constructor(buffer: ArrayBuffer, array: Int32Array, tokens: number) {
-        this.#buffer = buffer;
+    constructor(array: Int32Array, tokens: number) {
         this.#array = array;
         this.tokens = tokens;
     }
@@ -214,10 +216,57 @@ class BufferTokens implements Tokens {
     }
 }
 
+const FNV_OFFSET = 0x811c9dc5 | 0;
+const FNV_PRIME = 0x01000193 | 0;
+
 export function buffer_tokenizer(source: string) {
+    const intern = new StringPool([
+        "auto",
+        "break",
+        "case",
+        "char",
+        "const",
+        "continue",
+        "default",
+        "define",
+        "defined",
+        "do",
+        "double",
+        "elif",
+        "else",
+        "endif",
+        "enum",
+        "error",
+        "extern",
+        "float",
+        "for",
+        "goto",
+        "if",
+        "ifdef",
+        "ifndef",
+        "include",
+        "int",
+        "line",
+        "long",
+        "pragma",
+        "register",
+        "return",
+        "short",
+        "signed",
+        "sizeof",
+        "static",
+        "struct",
+        "switch",
+        "typedef",
+        "undef",
+        "union",
+        "unsigned",
+        "void",
+        "volatile",
+        "while"
+    ]);
     const elementSize = Int32Array.BYTES_PER_ELEMENT * 2;
-    const buffer = new ArrayBuffer(1024 * elementSize, { maxByteLength: 10 * 1024 * 1024 * elementSize });
-    const array = new Int32Array(buffer);
+    const array = new Int32Array(new ArrayBuffer(1024 * elementSize, { maxByteLength: 10 * 1024 * 1024 * elementSize }));
 	let tokens = 0;
 	let i = 0;
     let skip_index;
@@ -351,10 +400,12 @@ export function buffer_tokenizer(source: string) {
 		case C_SMALL_Z:
 			type = PP_IDENTIFIER;
             let contains_splice = false;
+            let hash = Math.imul(FNV_OFFSET ^ c, FNV_PRIME)
 			while (j < source.length) {
 				const d = source.charCodeAt(j);
 				if (d === C_UNDERSCORE || d >= C_CAPITAL_A && d <= C_CAPITAL_Z || d >= C_SMALL_A && d <= C_SMALL_Z || d >= C_ZERO && d <= C_NINE) {
 					j = i = j + 1;
+                    hash = Math.imul(hash ^ d, FNV_PRIME);
                     continue;
                 } else if (d === C_BACKSLASH || d === C_QUESTION) {
                     if ((skip_index = skip_splice(source, j)) !== j) {
@@ -365,9 +416,11 @@ export function buffer_tokenizer(source: string) {
                 }
                 break;
 			}
-            if (contains_splice && state == ST_PREPROCESSOR && splice_equals(source, offset, i, "include")) {
-                state = ST_INITIAL;
-            } else if (state == ST_PREPROCESSOR && i - offset === 7 && source.startsWith("include", offset)) {
+            let id_index = contains_splice ? intern.intern_splice(source, offset, i, hash) : intern.intern(source, offset, i, hash);
+            if (id_index < KEY_COUNT) {
+                type = (id_index + 1) << 3 | PP_IDENTIFIER;
+            }
+            if (state == ST_PREPROCESSOR && type === KEY_INCLUDE) {
 				state = ST_INCLUDE;
 			} else {
 				state = ST_INITIAL;
@@ -539,7 +592,6 @@ export function buffer_tokenizer(source: string) {
                             continue;
                         } else if (e === C_CARRIAGE_RETURN) {
                             if (i + 3 < source.length && source.charCodeAt(i + 3) === C_LINE_FEED) {
-                                console.log('\\n encountered at index', i + 3);
                                 i += 4;
                                 /* line splice, skip the backslash and newline */
                                 continue;
@@ -784,15 +836,15 @@ export function buffer_tokenizer(source: string) {
 			break;
 		}
 		if (tokens * 2 === array.length) {
-            buffer.resize(buffer.byteLength * 2);
+            array.buffer.resize(array.buffer.byteLength * 2);
         }
         // ttttttttttttttttllllllllllllllll
         array[tokens * 2] = (type & 0xFFFF) << 16 | (i - offset) & 0xFFFF;
         array[tokens * 2 + 1] = offset;
         tokens++;
 	}
-    buffer.resize(tokens * 2 * Int32Array.BYTES_PER_ELEMENT);
-	return new BufferTokens(buffer, array, tokens);
+    array.buffer.resize(tokens * 2 * Int32Array.BYTES_PER_ELEMENT);
+	return new BufferTokens(array, tokens);
 }
 
 function splice_equals(source: string, offset: number, i: number, str: string) {
@@ -810,7 +862,27 @@ function splice_equals(source: string, offset: number, i: number, str: string) {
             break;
         }
     }
-    return k === str.length;
+    return j === i && k === str.length;
+}
+
+function extract_string(source: string, offset: number, i: number): string {
+    let result = '';
+    let skip_index;
+    let slice_start = offset;
+    while (offset < i) {
+        const c = source.charCodeAt(offset);
+        if (c === C_BACKSLASH || c === C_QUESTION) {
+            if ((skip_index = skip_splice(source, offset)) !== offset) {
+                result += source.slice(slice_start, offset);
+                slice_start = skip_index;
+                offset = skip_index;
+                continue;
+            }
+        }
+        offset++;
+    }
+    result += source.slice(slice_start, offset);
+    return result;
 }
 
 function skip_splice(source: string, i: number) {
@@ -850,4 +922,75 @@ function skip_splice(source: string, i: number) {
         }
 	}
 	return skip_index;
+}
+
+class StringPool {
+    #strings: string[];
+    #table: Int32Array;
+    #mask: number;
+
+    constructor(names: string[]) {
+        this.#strings = [];
+        this.#table = new Int32Array(2 * 4096);
+        this.#mask = this.#table.length / 2 - 1;
+
+        for (const kw of names) {
+            let h = FNV_OFFSET;
+            for (let k = 0; k < kw.length; k++) h = Math.imul(h ^ kw.charCodeAt(k), FNV_PRIME);
+            this.intern(kw, 0, kw.length, h);
+        }
+    }
+
+    intern(source: string, offset: number, i: number, hash: number): number {
+        const length = i - offset;
+        let slot = hash & this.#mask;
+        let entry: number;
+        while ((entry = this.#table[2 * slot + 1] ?? 0) !== 0) {
+            if (this.#table[2 * slot] === hash) {
+                const str = this.#strings[entry - 1];
+                if (str === undefined) throw new Error("Interned name not found");
+                if (str.length === length && source.startsWith(str, offset)) return entry - 1;
+            }
+            slot = (slot + 1) & this.#mask;
+        }
+        return this.#insert(source.slice(offset, i), hash, slot);
+    }
+
+    intern_splice(source: string, offset: number, i: number, hash: number): number {
+        let slot = hash & this.#mask;
+        let entry: number;
+        while ((entry = this.#table[2 * slot + 1] ?? 0) !== 0) {
+            if (this.#table[2 * slot] === hash) {
+                const str = this.#strings[entry - 1];
+                if (str === undefined) throw new Error("Interned name not found");
+                if (splice_equals(source, offset, i, str)) return entry - 1;
+            }
+            slot = (slot + 1) & this.#mask;
+        }
+        return this.#insert(extract_string(source, offset, i), hash, slot);
+    }
+
+    #insert(name: string, hash: number, slot: number): number {
+        const index = this.#strings.push(name) - 1;
+        this.#table[2 * slot] = hash;
+        this.#table[2 * slot + 1] = index + 1;
+        if (this.#strings.length * 2 > this.#mask) this.#grow();
+        return index;
+    }
+
+    #grow(): void {
+        const old = this.#table;
+        this.#table = new Int32Array(old.length * 2);
+        this.#mask = this.#table.length / 2 - 1;
+        for (let k = 0; k < old.length; k += 2) {
+            const old0 = old[k];
+            const old1 = old[k + 1];
+            if (old0 === undefined || old1 === undefined) throw new Error("Invalid old table entry");
+            if (old1 === 0) continue;
+            let slot = old0 & this.#mask;
+            while (this.#table[2 * slot + 1] !== 0) slot = (slot + 1) & this.#mask;
+            this.#table[2 * slot] = old0;
+            this.#table[2 * slot + 1] = old1;
+        }
+    }
 }

@@ -9,6 +9,100 @@ export const PP_MASK = 7;
 
 export type PPTokenType = typeof PP_HEADER_NAME | typeof PP_IDENTIFIER | typeof PP_NUMBER | typeof PP_CHARACTER_CONSTANT | typeof PP_STRING_LITERAL | typeof PP_OPERATOR | typeof PP_OTHER;
 
+export const KEY_AUTO = 10;
+export const KEY_BREAK = 18;
+export const KEY_CASE = 26;
+export const KEY_CHAR = 34;
+export const KEY_CONST = 42;
+export const KEY_CONTINUE = 50;
+export const KEY_DEFAULT = 58;
+export const KEY_DEFINE = 66;
+export const KEY_DEFINED = 74;
+export const KEY_DO = 82;
+export const KEY_DOUBLE = 90;
+export const KEY_ELIF = 98;
+export const KEY_ELSE = 106;
+export const KEY_ENDIF = 114;
+export const KEY_ENUM = 122;
+export const KEY_ERROR = 130;
+export const KEY_EXTERN = 138;
+export const KEY_FLOAT = 146;
+export const KEY_FOR = 154;
+export const KEY_GOTO = 162;
+export const KEY_IF = 170;
+export const KEY_IFDEF = 178;
+export const KEY_IFNDEF = 186;
+export const KEY_INCLUDE = 194;
+export const KEY_INT = 202;
+export const KEY_LINE = 210;
+export const KEY_LONG = 218;
+export const KEY_PRAGMA = 226;
+export const KEY_REGISTER = 234;
+export const KEY_RETURN = 242;
+export const KEY_SHORT = 250;
+export const KEY_SIGNED = 258;
+export const KEY_SIZEOF = 266;
+export const KEY_STATIC = 274;
+export const KEY_STRUCT = 282;
+export const KEY_SWITCH = 290;
+export const KEY_TYPEDEF = 298;
+export const KEY_UNDEF = 306;
+export const KEY_UNION = 314;
+export const KEY_UNSIGNED = 322;
+export const KEY_VOID = 330;
+export const KEY_VOLATILE = 338;
+export const KEY_WHILE = 346;
+
+export const KEY_START = KEY_AUTO;
+export const KEY_END = KEY_WHILE;
+export const KEY_COUNT = 43;
+
+export type IdentifierTokenType =
+    | typeof KEY_AUTO
+    | typeof KEY_BREAK
+    | typeof KEY_CASE
+    | typeof KEY_CHAR
+    | typeof KEY_CONST
+    | typeof KEY_CONTINUE
+    | typeof KEY_DEFAULT
+    | typeof KEY_DEFINE
+    | typeof KEY_DEFINED
+    | typeof KEY_DO
+    | typeof KEY_DOUBLE
+    | typeof KEY_ELIF
+    | typeof KEY_ELSE
+    | typeof KEY_ENDIF
+    | typeof KEY_ENUM
+    | typeof KEY_ERROR
+    | typeof KEY_EXTERN
+    | typeof KEY_FLOAT
+    | typeof KEY_FOR
+    | typeof KEY_GOTO
+    | typeof KEY_IF
+    | typeof KEY_IFDEF
+    | typeof KEY_IFNDEF
+    | typeof KEY_INCLUDE
+    | typeof KEY_INT
+    | typeof KEY_LINE
+    | typeof KEY_LONG
+    | typeof KEY_PRAGMA
+    | typeof KEY_REGISTER
+    | typeof KEY_RETURN
+    | typeof KEY_SHORT
+    | typeof KEY_SIGNED
+    | typeof KEY_SIZEOF
+    | typeof KEY_STATIC
+    | typeof KEY_STRUCT
+    | typeof KEY_SWITCH
+    | typeof KEY_TYPEDEF
+    | typeof KEY_UNDEF
+    | typeof KEY_UNION
+    | typeof KEY_UNSIGNED
+    | typeof KEY_VOID
+    | typeof KEY_VOLATILE
+    | typeof KEY_WHILE
+;
+
 export const OP_EQUALS = 8;
 export const OP_DOUBLE = 16;
 export const OP_DOUBLE_EQUALS = 32;
@@ -137,7 +231,7 @@ export type OperatorTokenType =
     | typeof OP_ARROW
 ;
 
-export type TokenType = PPTokenType | OperatorTokenType;
+export type TokenType = PPTokenType | IdentifierTokenType | OperatorTokenType;
 
 export interface Tokens {
     readonly tokens: number;

@@ -1,4 +1,8 @@
-import type { PPTokenType, Tokens, TokenType } from "./tokenizer.js";
+import {
+    type PPTokenType,
+    type Tokens,
+    type TokenType
+} from "./tokenizer.js";
 
 const C_TAB = 0x09;
 const C_LINE_FEED = 0x0A;
@@ -106,6 +110,49 @@ const PP_STRING_LITERAL = 5;
 const PP_OTHER = 7;
 const PP_MASK = 7;
 
+const KEY_AUTO = 10;
+const KEY_BREAK = 18;
+const KEY_CASE = 26;
+const KEY_CHAR = 34;
+const KEY_CONST = 42;
+const KEY_CONTINUE = 50;
+const KEY_DEFAULT = 58;
+const KEY_DEFINE = 66;
+const KEY_DEFINED = 74;
+const KEY_DO = 82;
+const KEY_DOUBLE = 90;
+const KEY_ELIF = 98;
+const KEY_ELSE = 106;
+const KEY_ENDIF = 114;
+const KEY_ENUM = 122;
+const KEY_ERROR = 130;
+const KEY_EXTERN = 138;
+const KEY_FLOAT = 146;
+const KEY_FOR = 154;
+const KEY_GOTO = 162;
+const KEY_IF = 170;
+const KEY_IFDEF = 178;
+const KEY_IFNDEF = 186;
+const KEY_INCLUDE = 194;
+const KEY_INT = 202;
+const KEY_LINE = 210;
+const KEY_LONG = 218;
+const KEY_PRAGMA = 226;
+const KEY_REGISTER = 234;
+const KEY_RETURN = 242;
+const KEY_SHORT = 250;
+const KEY_SIGNED = 258;
+const KEY_SIZEOF = 266;
+const KEY_STATIC = 274;
+const KEY_STRUCT = 282;
+const KEY_SWITCH = 290;
+const KEY_TYPEDEF = 298;
+const KEY_UNDEF = 306;
+const KEY_UNION = 314;
+const KEY_UNSIGNED = 322;
+const KEY_VOID = 330;
+const KEY_VOLATILE = 338;
+const KEY_WHILE = 346;
 
 const OP_EQUALS = 8;
 const OP_DOUBLE = 16;
@@ -206,6 +253,51 @@ class ArrayTokens implements Tokens {
 }
 
 export function array_tokenizer(source: string): ArrayTokens {
+    let keywords = new Map<string, TokenType>([
+          ["auto", KEY_AUTO],
+          ["break", KEY_BREAK],
+          ["case", KEY_CASE],
+          ["char", KEY_CHAR],
+          ["const", KEY_CONST],
+          ["continue", KEY_CONTINUE],
+          ["default", KEY_DEFAULT],
+          ["define", KEY_DEFINE],
+          ["defined", KEY_DEFINED],
+          ["do", KEY_DO],
+          ["double", KEY_DOUBLE],
+          ["elif", KEY_ELIF],
+          ["else", KEY_ELSE],
+          ["endif", KEY_ENDIF],
+          ["enum", KEY_ENUM],
+          ["error", KEY_ERROR],
+          ["extern", KEY_EXTERN],
+          ["float", KEY_FLOAT],
+          ["for", KEY_FOR],
+          ["goto", KEY_GOTO],
+          ["if", KEY_IF],
+          ["ifdef", KEY_IFDEF],
+          ["ifndef", KEY_IFNDEF],
+          ["include", KEY_INCLUDE],
+          ["int", KEY_INT],
+          ["line", KEY_LINE],
+          ["long", KEY_LONG],
+          ["pragma", KEY_PRAGMA],
+          ["register", KEY_REGISTER],
+          ["return", KEY_RETURN],
+          ["short", KEY_SHORT],
+          ["signed", KEY_SIGNED],
+          ["sizeof", KEY_SIZEOF],
+          ["static", KEY_STATIC],
+          ["struct", KEY_STRUCT],
+          ["switch", KEY_SWITCH],
+          ["typedef", KEY_TYPEDEF],
+          ["undef", KEY_UNDEF],
+          ["union", KEY_UNION],
+          ["unsigned", KEY_UNSIGNED],
+          ["void", KEY_VOID],
+          ["volatile", KEY_VOLATILE],
+          ["while", KEY_WHILE]
+    ]);
 	let tokens: Array<{ type: TokenType, offset: number, length: number }> = [];
 	let i = 0;
     let skip_index;
@@ -337,7 +429,6 @@ export function array_tokenizer(source: string): ArrayTokens {
 		case C_SMALL_X:
 		case C_SMALL_Y:
 		case C_SMALL_Z:
-			type = PP_IDENTIFIER;
             let contains_splice = false;
 			while (j < source.length) {
 				const d = source.charCodeAt(j);
@@ -353,9 +444,8 @@ export function array_tokenizer(source: string): ArrayTokens {
                 }
                 break;
 			}
-            if (contains_splice && state == ST_PREPROCESSOR && splice_equals(source, offset, i, "include")) {
-                state = ST_INITIAL;
-            } else if (state == ST_PREPROCESSOR && i - offset === 7 && source.startsWith("include", offset)) {
+            type = keywords.get(contains_splice ? extract_string(source, offset, i) : source.slice(offset, i)) ?? PP_IDENTIFIER;
+            if (state == ST_PREPROCESSOR && type === KEY_INCLUDE) {
 				state = ST_INCLUDE;
 			} else {
 				state = ST_INITIAL;
@@ -527,7 +617,6 @@ export function array_tokenizer(source: string): ArrayTokens {
                             continue;
                         } else if (e === C_CARRIAGE_RETURN) {
                             if (i + 3 < source.length && source.charCodeAt(i + 3) === C_LINE_FEED) {
-                                console.log('\\n encountered at index', i + 3);
                                 i += 4;
                                 /* line splice, skip the backslash and newline */
                                 continue;
@@ -776,22 +865,24 @@ export function array_tokenizer(source: string): ArrayTokens {
 	return new ArrayTokens(tokens);
 }
 
-function splice_equals(source: string, offset: number, i: number, str: string): boolean {
-    let j = offset, k = 0;
+function extract_string(source: string, offset: number, i: number): string {
+    let result = '';
     let skip_index;
-    while (j < i && k < str.length) {
-        const c = source.charCodeAt(j);
-        if (c === str.charCodeAt(k)) {    
-            j++;
-            k++;
-        } else if ((c === C_BACKSLASH || c === C_QUESTION) && ((skip_index = skip_splice(source, j)) !== j)) {
-            j = skip_index;
-            continue;
-        } else {
-            break;
+    let slice_start = offset;
+    while (offset < i) {
+        const c = source.charCodeAt(offset);
+        if (c === C_BACKSLASH || c === C_QUESTION) {
+            if ((skip_index = skip_splice(source, offset)) !== offset) {
+                result += source.slice(slice_start, offset);
+                slice_start = skip_index;
+                offset = skip_index;
+                continue;
+            }
         }
+        offset++;
     }
-    return k === str.length;
+    result += source.slice(slice_start, offset);
+    return result;
 }
 
 function skip_splice(source: string, i: number): number {

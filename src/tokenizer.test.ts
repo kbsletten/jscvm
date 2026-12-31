@@ -21,7 +21,6 @@ import {
 	OP_LEFT_BRACKET,
 	OP_LEFT_PAREN,
 	OP_LEFT_SHIFT,
-	OP_LEFT_SHIFT_ASSIGN,
 	OP_LESS_THAN,
 	OP_LESS_THAN_OR_EQUAL,
 	OP_LOGICAL_AND,
@@ -39,7 +38,6 @@ import {
 	OP_RIGHT_BRACKET,
 	OP_RIGHT_PAREN,
 	OP_RIGHT_SHIFT,
-	OP_RIGHT_SHIFT_ASSIGN,
 	OP_SEMICOLON,
 	OP_STRINGIZE,
 	OP_ELLIPSIS,
@@ -53,8 +51,50 @@ import {
 	PP_NUMBER,
 	PP_OTHER,
 	PP_STRING_LITERAL,
-	type PPTokenType,
 	TokenType,
+	KEY_INCLUDE,
+	KEY_STATIC,
+	KEY_BREAK,
+	KEY_CASE,
+	KEY_CHAR,
+	KEY_CONST,
+	KEY_CONTINUE,
+	KEY_DEFAULT,
+	KEY_DEFINE,
+	KEY_DEFINED,
+	KEY_DO,
+	KEY_DOUBLE,
+	KEY_ELIF,
+	KEY_ELSE,
+	KEY_ENDIF,
+	KEY_ENUM,
+	KEY_ERROR,
+	KEY_EXTERN,
+	KEY_FLOAT,
+	KEY_FOR,
+	KEY_GOTO,
+	KEY_IF,
+	KEY_IFDEF,
+	KEY_IFNDEF,
+	KEY_INT,
+	KEY_LINE,
+	KEY_LONG,
+	KEY_PRAGMA,
+	KEY_REGISTER,
+	KEY_RETURN,
+	KEY_SHORT,
+	KEY_SIGNED,
+	KEY_SIZEOF,
+	KEY_STRUCT,
+	KEY_SWITCH,
+	KEY_TYPEDEF,
+	KEY_UNDEF,
+	KEY_UNION,
+	KEY_UNSIGNED,
+	KEY_VOID,
+	KEY_VOLATILE,
+	KEY_WHILE,
+	KEY_AUTO,
 } from './tokenizer';
 import { array_tokenizer } from './arraytokenizer';
 import { buffer_tokenizer } from './buffertokenizer';
@@ -73,14 +113,13 @@ function expectDebug(source: string, expected: DebugToken[]) {
 	}
 }
 
-
 test("skips whitespace and comments", () => {
 	expectDebug(" \r\n\t\v\f/* comment *//***//*\n*/", []);
 });
 
 test("returns header name tokens", () => {
-	expectDebug('#include <header>', [{type: OP_STRINGIZE, offset: 0, length: 1}, { type: PP_IDENTIFIER, offset: 1, length: 7 }, { type: PP_HEADER_NAME, offset: 9, length: 8 }]);
-	expectDebug('#include "header"', [{type: OP_STRINGIZE, offset: 0, length: 1}, { type: PP_IDENTIFIER, offset: 1, length: 7 }, { type: PP_HEADER_NAME, offset: 9, length: 8 }]);
+	expectDebug('#include <header>', [{type: OP_STRINGIZE, offset: 0, length: 1}, { type: KEY_INCLUDE, offset: 1, length: 7 }, { type: PP_HEADER_NAME, offset: 9, length: 8 }]);
+	expectDebug('#include "header"', [{type: OP_STRINGIZE, offset: 0, length: 1}, { type: KEY_INCLUDE, offset: 1, length: 7 }, { type: PP_HEADER_NAME, offset: 9, length: 8 }]);
 })
 
 test("returns identifiers", () => {
@@ -88,6 +127,52 @@ test("returns identifiers", () => {
 	expectDebug("ABC", [{ type: PP_IDENTIFIER, offset: 0, length: 3 }]);
 	expectDebug("_", [{ type: PP_IDENTIFIER, offset: 0, length: 1 }]);
 	expectDebug("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ123456789_", [{ type: PP_IDENTIFIER, offset: 0, length: 62 }]);
+});
+
+test("returns keywords", () => {
+	expectDebug("auto", [{ type: KEY_AUTO, offset: 0, length: 4 }]);
+	expectDebug("break", [{ type: KEY_BREAK, offset: 0, length: 5 }]);
+	expectDebug("case", [{ type: KEY_CASE, offset: 0, length: 4 }]);
+	expectDebug("char", [{ type: KEY_CHAR, offset: 0, length: 4 }]);
+	expectDebug("const", [{ type: KEY_CONST, offset: 0, length: 5 }]);
+	expectDebug("continue", [{ type: KEY_CONTINUE, offset: 0, length: 8 }]);
+	expectDebug("default", [{ type: KEY_DEFAULT, offset: 0, length: 7 }]);
+	expectDebug("define", [{ type: KEY_DEFINE, offset: 0, length: 6 }]);
+	expectDebug("defined", [{ type: KEY_DEFINED, offset: 0, length: 7 }]);
+	expectDebug("do", [{ type: KEY_DO, offset: 0, length: 2 }]);
+	expectDebug("double", [{ type: KEY_DOUBLE, offset: 0, length: 6 }]);
+	expectDebug("elif", [{ type: KEY_ELIF, offset: 0, length: 4 }]);
+	expectDebug("else", [{ type: KEY_ELSE, offset: 0, length: 4 }]);
+	expectDebug("endif", [{ type: KEY_ENDIF, offset: 0, length: 5 }]);
+	expectDebug("enum", [{ type: KEY_ENUM, offset: 0, length: 4 }]);
+	expectDebug("error", [{ type: KEY_ERROR, offset: 0, length: 5 }]);
+	expectDebug("extern", [{ type: KEY_EXTERN, offset: 0, length: 6 }]);
+	expectDebug("float", [{ type: KEY_FLOAT, offset: 0, length: 5 }]);
+	expectDebug("for", [{ type: KEY_FOR, offset: 0, length: 3 }]);
+	expectDebug("goto", [{ type: KEY_GOTO, offset: 0, length: 4 }]);
+	expectDebug("if", [{ type: KEY_IF, offset: 0, length: 2 }]);
+	expectDebug("ifdef", [{ type: KEY_IFDEF, offset: 0, length: 5 }]);
+	expectDebug("ifndef", [{ type: KEY_IFNDEF, offset: 0, length: 6 }]);
+	expectDebug("include", [{ type: KEY_INCLUDE, offset: 0, length: 7 }]);
+	expectDebug("int", [{ type: KEY_INT, offset: 0, length: 3 }]);
+	expectDebug("line", [{ type: KEY_LINE, offset: 0, length: 4 }]);
+	expectDebug("long", [{ type: KEY_LONG, offset: 0, length: 4 }]);
+	expectDebug("pragma", [{ type: KEY_PRAGMA, offset: 0, length: 6	 }]);
+	expectDebug("register", [{ type: KEY_REGISTER, offset: 0, length: 8 }]);
+	expectDebug("return", [{ type: KEY_RETURN, offset: 0, length: 6 }]);
+	expectDebug("short", [{ type: KEY_SHORT, offset: 0, length: 5 }]);
+	expectDebug("signed", [{ type: KEY_SIGNED, offset: 0, length: 6 }]);
+	expectDebug("sizeof", [{ type: KEY_SIZEOF, offset: 0, length: 6 }]);
+	expectDebug("static", [{ type: KEY_STATIC, offset: 0, length: 6 }]);
+	expectDebug("struct", [{ type: KEY_STRUCT, offset: 0, length: 6 }]);
+	expectDebug("switch", [{ type: KEY_SWITCH, offset: 0, length: 6 }]);
+	expectDebug("typedef", [{ type: KEY_TYPEDEF, offset: 0, length: 7 }]);
+	expectDebug("undef", [{ type: KEY_UNDEF, offset: 0, length: 5 }]);
+	expectDebug("union", [{ type: KEY_UNION, offset: 0, length: 5 }]);
+	expectDebug("unsigned", [{ type: KEY_UNSIGNED, offset: 0, length: 8 }]);
+	expectDebug("void", [{ type: KEY_VOID, offset: 0, length: 4 }]);
+	expectDebug("volatile", [{ type: KEY_VOLATILE, offset: 0, length: 8 }]);
+	expectDebug("while", [{ type: KEY_WHILE, offset: 0, length: 5 }]);
 });
 
 test("returns number tokens", () => {
