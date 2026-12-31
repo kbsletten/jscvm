@@ -1,5 +1,3 @@
-import { PP_CHARACTER_CONSTANT, PP_HEADER_NAME, PP_IDENTIFIER, PP_NUMBER, PP_OPERATOR, PP_OTHER, PP_STRING_LITERAL, type PPTokenType, type Tokens } from "./tokenizer.js";
-
 export const TK_NONE = 0;
 export const TK_WHITESPACE = 1;
 export const TK_COMMENT = 2;
@@ -104,7 +102,7 @@ export const TK_HEADER_NAME = 100;
 
 export const TK_EOF = 9999;
 
-export type TokenType =
+export type LegacyTokenType =
 	| typeof TK_NONE
 	| typeof TK_WHITESPACE
 	| typeof TK_COMMENT
@@ -215,7 +213,7 @@ export const FL_FLOAT = 4;
 export const FL_WIDE = 8;
 export const FL_LOCAL = 16;
 
-type StringTokenType =
+type LegacyStringTokenType =
 	| typeof TK_IDENTIFIER
 	| typeof TK_ELIF
 	| typeof TK_LINE
@@ -232,18 +230,18 @@ type StringTokenType =
 	| typeof TK_STRING
 	| typeof TK_HEADER_NAME;
 
-type SimpleTokenType = Exclude<TokenType, StringTokenType | typeof TK_INTEGER | typeof TK_INTEGER_EXTENDED | typeof TK_FLOATING_POINT>;
+type LegacySimpleTokenType = Exclude<LegacyTokenType, LegacyStringTokenType | typeof TK_INTEGER | typeof TK_INTEGER_EXTENDED | typeof TK_FLOATING_POINT>;
 
-export type Token =
+export type LegacyToken =
 	|	{
-			type: SimpleTokenType;
+			type: LegacySimpleTokenType;
 			offset: number;
 			length: number;
 			flags: number;
 			value: null;
 		}
 	|	{
-			type: StringTokenType;
+			type: LegacyStringTokenType;
 			offset: number;
 			length: number;
 			flags: number;
@@ -453,7 +451,7 @@ function combineSurrogates(high: number, low: number): number {
 	return ((high - 0xD800) << 10) + (low - 0xDC00) + 0x10000;
 }
 
-export function next(source: string, index: number): Token {
+export function next(source: string, index: number): LegacyToken {
 	let i = index;
 	let j: number;
 	let c = source.charCodeAt(i);
@@ -1068,7 +1066,7 @@ export function next(source: string, index: number): Token {
 	}
 }
 
-export function next_include(source: string, index: number): Token {
+export function next_include(source: string, index: number): LegacyToken {
 	let i = index;
 	let c = source.charCodeAt(i);
 	let splice_index: number;
@@ -1093,7 +1091,7 @@ export function next_include(source: string, index: number): Token {
 	return next(source, index);
 }
 
-function next_header_name(source: string, index: number, i: number, c: number, closing_delimiter: number): Token {
+function next_header_name(source: string, index: number, i: number, c: number, closing_delimiter: number): LegacyToken {
 	let value = "";
 	let slice_start = i;
 	let splice_index: number;
@@ -1135,7 +1133,7 @@ function next_header_name(source: string, index: number, i: number, c: number, c
 	}
 }
 
-function next_whitespace(source: string, index: number, i: number, c: number): Token {
+function next_whitespace(source: string, index: number, i: number, c: number): LegacyToken {
 	let splice_index: number;
 	while (true) {
 		while (isWhitespace(c)) {
@@ -1151,7 +1149,7 @@ function next_whitespace(source: string, index: number, i: number, c: number): T
 	}
 }
 
-function next_comment(source: string, index: number, i: number, c: number): Token {
+function next_comment(source: string, index: number, i: number, c: number): LegacyToken {
 	let splice_index: number;
 	while (true) {
 		if (i >= source.length) {
@@ -1363,7 +1361,7 @@ const ST_KEYWORD_REGISTER = 176;
 const ST_KEYWORD_UNSIGNED = 177;
 const ST_KEYWORD_VOLATILE = 178;
 
-function next_identifier(source: string, index: number, i: number, state: number): Token {
+function next_identifier(source: string, index: number, i: number, state: number): LegacyToken {
     let slice_start = i - 1;
     let identifier_start = i - 1;
     let splice_end;
@@ -1856,7 +1854,7 @@ const MAX_SAFE_DECIMAL_SMI = 214748364;
 const MAX_SAFE_OCTAL_SMI = 0x0FFFFFFF;
 const MAX_SAFE_HEXADECIMAL_SMI = 0x07FFFFFF;
 
-function next_number(source: string, index: number, i: number, c: number): Token {
+function next_number(source: string, index: number, i: number, c: number): LegacyToken {
 	const ST_INITIAL = 0;
 	const ST_LEADING_ZERO = 1;
 	const ST_OCTAL = 2;
@@ -2177,7 +2175,7 @@ function next_number(source: string, index: number, i: number, c: number): Token
 	}
 }
 
-function next_invalid(source: string, index: number, i: number, c: number): Token {
+function next_invalid(source: string, index: number, i: number, c: number): LegacyToken {
 	let splice_index: number;
 	let previous_was_exponent = false;
 	c = source.charCodeAt(i);
@@ -2204,7 +2202,7 @@ function next_invalid(source: string, index: number, i: number, c: number): Toke
 	return simple_token(TK_NONE, index, i - index);
 }
 
-function next_hash(source: string, index: number, i: number, c: number): Token {
+function next_hash(source: string, index: number, i: number, c: number): LegacyToken {
 	let splice_index: number;
 	while (true) {
 		if (c === C_HASH) {
@@ -2229,7 +2227,7 @@ function next_hash(source: string, index: number, i: number, c: number): Token {
 	return simple_token(TK_STRINGIZE, index, i - index);
 }
 
-function next_xor(source: string, index: number, i: number, c: number): Token {
+function next_xor(source: string, index: number, i: number, c: number): LegacyToken {
 	let splice_index: number;
 	while (true) {
 		if (c === C_EQUALS) {
@@ -2250,7 +2248,7 @@ function next_xor(source: string, index: number, i: number, c: number): Token {
 	return simple_token(TK_XOR, index, i - index);
 }
 
-function next_pipe(source: string, index: number, i: number, c: number): Token {
+function next_pipe(source: string, index: number, i: number, c: number): LegacyToken {
 	let splice_index: number;
 	while (true) {
 		if (c === C_PIPE) {
@@ -2280,7 +2278,7 @@ function next_pipe(source: string, index: number, i: number, c: number): Token {
 	return simple_token(TK_BITWISE_OR, index, i - index);
 }
 
-function next_string(source: string, index: number, i: number, c: number, flags: number): Token {
+function next_string(source: string, index: number, i: number, c: number, flags: number): LegacyToken {
 	const ST_STRING = 0;
 	const ST_ESCAPE = 1;
 	const ST_END = 2;
@@ -2534,7 +2532,7 @@ function next_string(source: string, index: number, i: number, c: number, flags:
 	}
 }
 
-function next_character(source: string, index: number, i: number, c: number, flags: number): Token {
+function next_character(source: string, index: number, i: number, c: number, flags: number): LegacyToken {
 	const ST_CHAR = 0;
 	const ST_ESCAPE = 1;
 	const ST_END = 2;
@@ -2861,22 +2859,22 @@ function skip_splice(source: string, i: number, c: number): number {
 	return skip_index;
 }
 
-function simple_token(type: SimpleTokenType, offset: number, length: number): Token {
+function simple_token(type: LegacySimpleTokenType, offset: number, length: number): LegacyToken {
 	return { type, offset, length, flags: 0, value: null };
 }
 
-function string_token(type: StringTokenType, offset: number, length: number, flags: number, svalue: string): Token {
+function string_token(type: LegacyStringTokenType, offset: number, length: number, flags: number, svalue: string): LegacyToken {
 	return { type, offset, length, flags, value: svalue };
 }
 
-function integer_token(offset: number, length: number, flags: number, ivalue: number): Token {
+function integer_token(offset: number, length: number, flags: number, ivalue: number): LegacyToken {
 	return { type: TK_INTEGER, offset, length, flags, value: ivalue };
 }
 
-function integer_extended_token(offset: number, length: number, flags: number, lvalue: bigint): Token {
+function integer_extended_token(offset: number, length: number, flags: number, lvalue: bigint): LegacyToken {
 	return { type: TK_INTEGER_EXTENDED, offset, length, flags, value: lvalue };
 }
 
-function floating_token(offset: number, length: number, flags: number, fvalue: number): Token {
+function floating_token(offset: number, length: number, flags: number, fvalue: number): LegacyToken {
 	return { type: TK_FLOATING_POINT, offset, length, flags, value: fvalue };
 }

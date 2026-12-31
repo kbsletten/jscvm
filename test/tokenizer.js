@@ -1,4 +1,4 @@
-import { next, next_include, array_tokenizer, buffer_tokenizer, TK_EOF, TK_WHITESPACE, TK_COMMENT, TK_INCLUDE } from '../dist/index.js';
+import { next, next_include, tokenizer, ArrayTokenStore, BufferTokenStore, MapStringPool, BufferStringPool, TK_WHITESPACE, TK_COMMENT, TK_INCLUDE, TK_EOF } from '../dist/index.js';
 
 function legacy_tokenizer(source) {
 	let index = 0;
@@ -55,10 +55,19 @@ function benchmark(name, bytes, run) {
 	console.log(`${name} ${count} min: ${formatRate(min)} max: ${formatRate(max)} med: ${formatRate(med)}`);
 }
 
+function tokenizer_engine(tokenSourceCtor, stringPoolCtor) {
+	return (source) => {
+		const store = new tokenSourceCtor();
+		const pool = new stringPoolCtor();
+		tokenizer(store, pool, source);
+		return store.tokens;
+	}
+}
+
 const engines = [
 	["legacy_tokenizer", (source) => legacy_tokenizer(source).length],
-	["array_tokenizer", (source) => array_tokenizer(source).tokens],
-	["buffer_tokenizer", (source) => buffer_tokenizer(source).tokens]
+	["array_tokenizer", tokenizer_engine(ArrayTokenStore, MapStringPool)],
+	["buffer_tokenizer", tokenizer_engine(BufferTokenStore, BufferStringPool)]
 ]
 
 const testCases = [
