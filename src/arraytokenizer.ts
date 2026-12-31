@@ -110,49 +110,9 @@ const PP_STRING_LITERAL = 5;
 const PP_OTHER = 7;
 const PP_MASK = 7;
 
-const KEY_AUTO = 10;
-const KEY_BREAK = 18;
-const KEY_CASE = 26;
-const KEY_CHAR = 34;
-const KEY_CONST = 42;
-const KEY_CONTINUE = 50;
-const KEY_DEFAULT = 58;
-const KEY_DEFINE = 66;
-const KEY_DEFINED = 74;
-const KEY_DO = 82;
-const KEY_DOUBLE = 90;
-const KEY_ELIF = 98;
-const KEY_ELSE = 106;
-const KEY_ENDIF = 114;
-const KEY_ENUM = 122;
-const KEY_ERROR = 130;
-const KEY_EXTERN = 138;
-const KEY_FLOAT = 146;
-const KEY_FOR = 154;
-const KEY_GOTO = 162;
-const KEY_IF = 170;
-const KEY_IFDEF = 178;
-const KEY_IFNDEF = 186;
 const KEY_INCLUDE = 194;
-const KEY_INT = 202;
-const KEY_LINE = 210;
-const KEY_LONG = 218;
-const KEY_PRAGMA = 226;
-const KEY_REGISTER = 234;
-const KEY_RETURN = 242;
-const KEY_SHORT = 250;
-const KEY_SIGNED = 258;
-const KEY_SIZEOF = 266;
-const KEY_STATIC = 274;
-const KEY_STRUCT = 282;
-const KEY_SWITCH = 290;
-const KEY_TYPEDEF = 298;
-const KEY_UNDEF = 306;
-const KEY_UNION = 314;
-const KEY_UNSIGNED = 322;
-const KEY_VOID = 330;
-const KEY_VOLATILE = 338;
-const KEY_WHILE = 346;
+
+const KEY_COUNT = 43;
 
 const OP_EQUALS = 8;
 const OP_DOUBLE = 16;
@@ -207,10 +167,10 @@ const ST_PREPROCESSOR = 2;
 const ST_INCLUDE = 3;
 
 class ArrayTokens implements Tokens {
-    #tokens: Array<{ type: TokenType, offset: number, length: number }>;
+    #tokens: Array<{ type: TokenType, offset: number, length: number, value: number }>;
     readonly tokens: number;
 
-    constructor(tokens: Array<{ type: TokenType, offset: number, length: number }>) {
+    constructor(tokens: Array<{ type: TokenType, offset: number, length: number, value: number }>) {
         this.#tokens = tokens;
         this.tokens = tokens.length;
     }
@@ -247,58 +207,67 @@ class ArrayTokens implements Tokens {
         return token.length;
     }
 
+    value(i: number): number {
+        const token = this.#tokens[i];
+        if (!token) {
+            throw new Error(`Token at index ${i} does not exist`);
+        }
+        return token.value;
+    }
+
     debug() {
-        return this.#tokens;
+        return this.#tokens.map(({ type, offset, length }) => ({ type, offset, length }));
     }
 }
 
 export function array_tokenizer(source: string): ArrayTokens {
-    let keywords = new Map<string, TokenType>([
-          ["auto", KEY_AUTO],
-          ["break", KEY_BREAK],
-          ["case", KEY_CASE],
-          ["char", KEY_CHAR],
-          ["const", KEY_CONST],
-          ["continue", KEY_CONTINUE],
-          ["default", KEY_DEFAULT],
-          ["define", KEY_DEFINE],
-          ["defined", KEY_DEFINED],
-          ["do", KEY_DO],
-          ["double", KEY_DOUBLE],
-          ["elif", KEY_ELIF],
-          ["else", KEY_ELSE],
-          ["endif", KEY_ENDIF],
-          ["enum", KEY_ENUM],
-          ["error", KEY_ERROR],
-          ["extern", KEY_EXTERN],
-          ["float", KEY_FLOAT],
-          ["for", KEY_FOR],
-          ["goto", KEY_GOTO],
-          ["if", KEY_IF],
-          ["ifdef", KEY_IFDEF],
-          ["ifndef", KEY_IFNDEF],
-          ["include", KEY_INCLUDE],
-          ["int", KEY_INT],
-          ["line", KEY_LINE],
-          ["long", KEY_LONG],
-          ["pragma", KEY_PRAGMA],
-          ["register", KEY_REGISTER],
-          ["return", KEY_RETURN],
-          ["short", KEY_SHORT],
-          ["signed", KEY_SIGNED],
-          ["sizeof", KEY_SIZEOF],
-          ["static", KEY_STATIC],
-          ["struct", KEY_STRUCT],
-          ["switch", KEY_SWITCH],
-          ["typedef", KEY_TYPEDEF],
-          ["undef", KEY_UNDEF],
-          ["union", KEY_UNION],
-          ["unsigned", KEY_UNSIGNED],
-          ["void", KEY_VOID],
-          ["volatile", KEY_VOLATILE],
-          ["while", KEY_WHILE]
-    ]);
-	let tokens: Array<{ type: TokenType, offset: number, length: number }> = [];
+    const strings = [
+        "auto",
+        "break",
+        "case",
+        "char",
+        "const",
+        "continue",
+        "default",
+        "define",
+        "defined",
+        "do",
+        "double",
+        "elif",
+        "else",
+        "endif",
+        "enum",
+        "error",
+        "extern",
+        "float",
+        "for",
+        "goto",
+        "if",
+        "ifdef",
+        "ifndef",
+        "include",
+        "int",
+        "line",
+        "long",
+        "pragma",
+        "register",
+        "return",
+        "short",
+        "signed",
+        "sizeof",
+        "static",
+        "struct",
+        "switch",
+        "typedef",
+        "undef",
+        "union",
+        "unsigned",
+        "void",
+        "volatile",
+        "while",
+    ];
+    let keywords = new Map<string, number>(strings.map((s, i) => [s, i]));
+	let tokens: Array<{ type: TokenType, offset: number, length: number, value: number }> = [];
 	let i = 0;
     let skip_index;
 	let state = ST_NEWLINE;
@@ -307,6 +276,7 @@ export function array_tokenizer(source: string): ArrayTokens {
 		const c = source.charCodeAt(i++);
         let j = i;
 		let type: TokenType = PP_OTHER;
+        let value = 0;
 
 		switch (c) {
 		case C_LINE_FEED:
@@ -444,7 +414,18 @@ export function array_tokenizer(source: string): ArrayTokens {
                 }
                 break;
 			}
-            type = keywords.get(contains_splice ? extract_string(source, offset, i) : source.slice(offset, i)) ?? PP_IDENTIFIER;
+            let id = contains_splice ? extract_string(source, offset, i) : source.slice(offset, i);
+            let id_index = keywords.get(id);
+            if (id_index === undefined) {
+                id_index = strings.push(id);
+                keywords.set(id, id_index);
+            }
+            if (id_index < KEY_COUNT) {
+                type = ((id_index + 1) << 3 | PP_IDENTIFIER) as TokenType;
+            } else {
+                type = PP_IDENTIFIER;
+                value = id_index - KEY_COUNT;
+            }
             if (state == ST_PREPROCESSOR && type === KEY_INCLUDE) {
 				state = ST_INCLUDE;
 			} else {
@@ -834,7 +815,7 @@ export function array_tokenizer(source: string): ArrayTokens {
                     i = j + 1;
                     type = (type + OP_EQUALS) as PPTokenType;
                 } else if (d == C_ASTERISK) {
-                    state = PP_OTHER;
+                    type = PP_OTHER;
                     while (i < source.length) {
                         const e = source.charCodeAt(i++);
                         if (e === C_ASTERISK) {
@@ -860,7 +841,7 @@ export function array_tokenizer(source: string): ArrayTokens {
 			state = ST_INITIAL;
 			break;
 		}
-		tokens.push({ type, offset, length: i - offset });
+		tokens.push({ type, offset, length: i - offset, value });
 	}
 	return new ArrayTokens(tokens);
 }

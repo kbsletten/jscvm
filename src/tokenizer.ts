@@ -240,6 +240,7 @@ export interface Tokens {
     type(i: number): TokenType;
     offset(i: number): number;
     length(i: number): number;
+    value(i: number): number;
 
     debug(): Array<{ type: TokenType, offset: number, length: number }>;
 }

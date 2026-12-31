@@ -172,7 +172,7 @@ class BufferTokens implements Tokens {
     }
 
     pp_type(i: number): PPTokenType {
-        const b0 = this.#array[i * 2];
+        const b0 = this.#array[i * 3];
         if (b0 === undefined) {
             throw new Error(`Token at index ${i} does not exist`);
         }
@@ -180,7 +180,7 @@ class BufferTokens implements Tokens {
     }
 
     type(i: number): PPTokenType | OperatorTokenType {
-        const b0 = this.#array[i * 2];
+        const b0 = this.#array[i * 3];
         if (b0 === undefined) {
             throw new Error(`Token at index ${i} does not exist`);
         }
@@ -188,7 +188,7 @@ class BufferTokens implements Tokens {
     }
 
     offset(i: number): number {
-        const b1 = this.#array[i * 2 + 1];
+        const b1 = this.#array[i * 3 + 1];
         if (b1 === undefined) {
             throw new Error(`Token at index ${i} does not exist`);
         }
@@ -196,11 +196,19 @@ class BufferTokens implements Tokens {
     }
 
     length(i: number): number {
-        const b0 = this.#array[i * 2];
+        const b0 = this.#array[i * 3];
         if (b0 === undefined) {
             throw new Error(`Token at index ${i} does not exist`);
         }
         return b0 & 0xFFFF;
+    }
+    
+    value(i: number): number {
+        const b2 = this.#array[i * 3 + 2];
+        if (b2 === undefined) {
+            throw new Error(`Token at index ${i} does not exist`);
+        }
+        return b2;
     }
 
     debug(): Array<{ type: TokenType; offset: number; length: number }> {
@@ -265,7 +273,7 @@ export function buffer_tokenizer(source: string) {
         "volatile",
         "while"
     ]);
-    const elementSize = Int32Array.BYTES_PER_ELEMENT * 2;
+    const elementSize = Int32Array.BYTES_PER_ELEMENT * 3;
     const array = new Int32Array(new ArrayBuffer(1024 * elementSize, { maxByteLength: 10 * 1024 * 1024 * elementSize }));
 	let tokens = 0;
 	let i = 0;
@@ -276,6 +284,7 @@ export function buffer_tokenizer(source: string) {
 		const c = source.charCodeAt(i++);
         let j = i;
 		let type = PP_OTHER;
+        let value = 0;
 
 		switch (c) {
 		case C_LINE_FEED:
@@ -809,7 +818,7 @@ export function buffer_tokenizer(source: string) {
                     i = j + 1;
                     type = type + OP_EQUALS;
                 } else if (d == C_ASTERISK) {
-                    state = PP_OTHER;
+                    type = PP_OTHER;
                     while (i < source.length) {
                         const e = source.charCodeAt(i++);
                         if (e === C_ASTERISK) {
@@ -835,15 +844,16 @@ export function buffer_tokenizer(source: string) {
 			state = ST_INITIAL;
 			break;
 		}
-		if (tokens * 2 === array.length) {
+		if (tokens * 3 === array.length) {
             array.buffer.resize(array.buffer.byteLength * 2);
         }
         // ttttttttttttttttllllllllllllllll
-        array[tokens * 2] = (type & 0xFFFF) << 16 | (i - offset) & 0xFFFF;
-        array[tokens * 2 + 1] = offset;
+        array[tokens * 3] = (type & 0xFFFF) << 16 | (i - offset) & 0xFFFF;
+        array[tokens * 3 + 1] = offset;
+        array[tokens * 3 + 2] = value | 0;
         tokens++;
 	}
-    array.buffer.resize(tokens * 2 * Int32Array.BYTES_PER_ELEMENT);
+    array.buffer.resize(tokens * 3 * Int32Array.BYTES_PER_ELEMENT);
 	return new BufferTokens(array, tokens);
 }
 
