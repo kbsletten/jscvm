@@ -99,7 +99,7 @@ import {
 	BufferTokenStore,
 	Token,
 	StringPool,
-	BufferStringPool,
+	HashTableStringPool,
 	MapStringPool,
 	tokenizer,
 	PP_OPERATOR,
@@ -113,7 +113,7 @@ const tokenStores: Array<[string, new () => TokenStore]> = [
 
 const stringPools: Array<[string, new () => StringPool]> = [
 	['map', MapStringPool],
-	['buffer', BufferStringPool],
+	['hashtable', HashTableStringPool],
 ];
 
 function expectDebug(source: string, expected: Token[]) {
@@ -137,10 +137,10 @@ test("returns header name tokens", () => {
 })
 
 test("returns identifiers", () => {
-	expectDebug("abc", [{ type: PP_IDENTIFIER, value: 43, offset: 0, length: 3 }]);
-	expectDebug("ABC", [{ type: PP_IDENTIFIER, value: 43, offset: 0, length: 3 }]);
-	expectDebug("_", [{ type: PP_IDENTIFIER, value: 43, offset: 0, length: 1 }]);
-	expectDebug("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ123456789_", [{ type: PP_IDENTIFIER, value: 43, offset: 0, length: 62 }]);
+	expectDebug("abc", [{ type: PP_IDENTIFIER, value: 0, offset: 0, length: 3 }]);
+	expectDebug("ABC", [{ type: PP_IDENTIFIER, value: 0, offset: 0, length: 3 }]);
+	expectDebug("_", [{ type: PP_IDENTIFIER, value: 0, offset: 0, length: 1 }]);
+	expectDebug("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ123456789_", [{ type: PP_IDENTIFIER, value: 0, offset: 0, length: 62 }]);
 });
 
 test("returns keywords", () => {

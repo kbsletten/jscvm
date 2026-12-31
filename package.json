@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:performance": "node test/index.js",
-    "test:profile": "node --prof test/index.js"
+    "test:profile": "node --prof test/index.js",
+    "asm:tokenizer": "npm run build && node --allow-natives-syntax --print-opt-code --print-opt-code-filter=tokenizer test/tokenizer-assembly.js > tokenizer.asm 2>&1"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "^5.1.2",

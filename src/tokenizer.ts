@@ -1,13 +1,13 @@
-export const PP_HEADER_NAME = 1;
-export const PP_IDENTIFIER = 2;
-export const PP_KEYWORD = 3;
-export const PP_NUMBER = 4;
-export const PP_CHARACTER_CONSTANT = 5;
-export const PP_STRING_LITERAL = 6;
-export const PP_OPERATOR = 7;
-export const PP_OTHER = 8;
+const PP_HEADER_NAME = 1;
+const PP_IDENTIFIER = 2;
+const PP_KEYWORD = 3;
+const PP_NUMBER = 4;
+const PP_CHARACTER_CONSTANT = 5;
+const PP_STRING_LITERAL = 6;
+const PP_OPERATOR = 7;
+const PP_OTHER = 8;
 
-export type PPTokenType =
+type PPTokenType =
     | typeof PP_HEADER_NAME
     | typeof PP_IDENTIFIER
     | typeof PP_KEYWORD
@@ -18,53 +18,53 @@ export type PPTokenType =
     | typeof PP_OTHER
 ;
 
-export const KEY_AUTO = 0;
-export const KEY_BREAK = 1;
-export const KEY_CASE = 2;
-export const KEY_CHAR = 3;
-export const KEY_CONST = 4;
-export const KEY_CONTINUE = 5;
-export const KEY_DEFAULT = 6;
-export const KEY_DEFINE = 7;
-export const KEY_DEFINED = 8;
-export const KEY_DO = 9;
-export const KEY_DOUBLE = 10;
-export const KEY_ELIF = 11;
-export const KEY_ELSE = 12;
-export const KEY_ENDIF = 13;
-export const KEY_ENUM = 14;
-export const KEY_ERROR = 15;
-export const KEY_EXTERN = 16;
-export const KEY_FLOAT = 17;
-export const KEY_FOR = 18;
-export const KEY_GOTO = 19;
-export const KEY_IF = 20;
-export const KEY_IFDEF = 21;
-export const KEY_IFNDEF = 22;
-export const KEY_INCLUDE = 23;
-export const KEY_INT = 24;
-export const KEY_LINE = 25;
-export const KEY_LONG = 26;
-export const KEY_PRAGMA = 27;
-export const KEY_REGISTER = 28;
-export const KEY_RETURN = 29;
-export const KEY_SHORT = 30;
-export const KEY_SIGNED = 31;
-export const KEY_SIZEOF = 32;
-export const KEY_STATIC = 33;
-export const KEY_STRUCT = 34;
-export const KEY_SWITCH = 35;
-export const KEY_TYPEDEF = 36;
-export const KEY_UNDEF = 37;
-export const KEY_UNION = 38;
-export const KEY_UNSIGNED = 39;
-export const KEY_VOID = 40;
-export const KEY_VOLATILE = 41;
-export const KEY_WHILE = 42;
+const KEY_AUTO = 0;
+const KEY_BREAK = 1;
+const KEY_CASE = 2;
+const KEY_CHAR = 3;
+const KEY_CONST = 4;
+const KEY_CONTINUE = 5;
+const KEY_DEFAULT = 6;
+const KEY_DEFINE = 7;
+const KEY_DEFINED = 8;
+const KEY_DO = 9;
+const KEY_DOUBLE = 10;
+const KEY_ELIF = 11;
+const KEY_ELSE = 12;
+const KEY_ENDIF = 13;
+const KEY_ENUM = 14;
+const KEY_ERROR = 15;
+const KEY_EXTERN = 16;
+const KEY_FLOAT = 17;
+const KEY_FOR = 18;
+const KEY_GOTO = 19;
+const KEY_IF = 20;
+const KEY_IFDEF = 21;
+const KEY_IFNDEF = 22;
+const KEY_INCLUDE = 23;
+const KEY_INT = 24;
+const KEY_LINE = 25;
+const KEY_LONG = 26;
+const KEY_PRAGMA = 27;
+const KEY_REGISTER = 28;
+const KEY_RETURN = 29;
+const KEY_SHORT = 30;
+const KEY_SIGNED = 31;
+const KEY_SIZEOF = 32;
+const KEY_STATIC = 33;
+const KEY_STRUCT = 34;
+const KEY_SWITCH = 35;
+const KEY_TYPEDEF = 36;
+const KEY_UNDEF = 37;
+const KEY_UNION = 38;
+const KEY_UNSIGNED = 39;
+const KEY_VOID = 40;
+const KEY_VOLATILE = 41;
+const KEY_WHILE = 42;
 
-export const KEY_COUNT = 43;
+const KEY_COUNT = 43;
 
-export type Keyword =
+type Keyword =
     | typeof KEY_AUTO
     | typeof KEY_BREAK
     | typeof KEY_CASE
@@ -110,82 +110,82 @@ export type Keyword =
     | typeof KEY_WHILE
 ;
 
-export const OP_EQUALS = 1;
-export const OP_DOUBLE = 2;
-export const OP_DOUBLE_EQUALS = 3;
+const OP_EQUALS = 1;
+const OP_DOUBLE = 2;
+const OP_DOUBLE_EQUALS = 3;
 
-export const OP_PLUS = 1;
-export const OP_PLUS_ASSIGN = 2;
-export const OP_INCREMENT = 3;
+const OP_PLUS = 1;
+const OP_PLUS_ASSIGN = 2;
+const OP_INCREMENT = 3;
 
-export const OP_MINUS = 4;
-export const OP_MINUS_ASSIGN = 5;
-export const OP_DECREMENT = 6;
-export const OP_SUBTRACT = OP_MINUS;
-export const OP_NEGATE = OP_MINUS;
+const OP_MINUS = 4;
+const OP_MINUS_ASSIGN = 5;
+const OP_DECREMENT = 6;
+const OP_SUBTRACT = OP_MINUS;
+const OP_NEGATE = OP_MINUS;
 
-export const OP_AMPERSAND = 7;
-export const OP_BITWISE_AND_ASSIGN = 8;
-export const OP_LOGICAL_AND = 9;
-export const OP_BITWISE_AND = OP_AMPERSAND;
-export const OP_ADDRESS_OF = OP_AMPERSAND;
+const OP_AMPERSAND = 7;
+const OP_BITWISE_AND_ASSIGN = 8;
+const OP_LOGICAL_AND = 9;
+const OP_BITWISE_AND = OP_AMPERSAND;
+const OP_ADDRESS_OF = OP_AMPERSAND;
 
-export const OP_BITWISE_OR = 10;
-export const OP_BITWISE_OR_ASSIGN = 11;
-export const OP_LOGICAL_OR = 12;
+const OP_BITWISE_OR = 10;
+const OP_BITWISE_OR_ASSIGN = 11;
+const OP_LOGICAL_OR = 12;
 
-export const OP_LESS_THAN = 13;
-export const OP_LESS_THAN_OR_EQUAL = 14;
-export const OP_LEFT_SHIFT = 15;
-export const OP_LEFT_SHIFT_ASSIGN = 16;
+const OP_LESS_THAN = 13;
+const OP_LESS_THAN_OR_EQUAL = 14;
+const OP_LEFT_SHIFT = 15;
+const OP_LEFT_SHIFT_ASSIGN = 16;
 
-export const OP_GREATER_THAN = 17;
-export const OP_GREATER_THAN_OR_EQUAL = 18;
-export const OP_RIGHT_SHIFT = 19;
-export const OP_RIGHT_SHIFT_ASSIGN = 20;
+const OP_GREATER_THAN = 17;
+const OP_GREATER_THAN_OR_EQUAL = 18;
+const OP_RIGHT_SHIFT = 19;
+const OP_RIGHT_SHIFT_ASSIGN = 20;
 
-export const OP_LOGICAL_NOT = 21;
-export const OP_NOT_EQUAL = 22;
+const OP_LOGICAL_NOT = 21;
+const OP_NOT_EQUAL = 22;
 
-export const OP_MODULO = 23;
-export const OP_MODULO_ASSIGN = 24;
+const OP_MODULO = 23;
+const OP_MODULO_ASSIGN = 24;
 
-export const OP_ASTERISK = 25;
-export const OP_MULTIPLY_ASSIGN = 26;
-export const OP_MULTIPLY = OP_ASTERISK;
-export const OP_DEREFERENCE = OP_ASTERISK;
+const OP_ASTERISK = 25;
+const OP_MULTIPLY_ASSIGN = 26;
+const OP_MULTIPLY = OP_ASTERISK;
+const OP_DEREFERENCE = OP_ASTERISK;
 
-export const OP_ASSIGN = 27;
-export const OP_EQUAL = 28;
+const OP_ASSIGN = 27;
+const OP_EQUAL = 28;
 
-export const OP_XOR = 29;
-export const OP_XOR_ASSIGN = 30;
+const OP_XOR = 29;
+const OP_XOR_ASSIGN = 30;
 
-export const OP_DIVIDE = 31;
-export const OP_DIVIDE_ASSIGN = 32;
+const OP_DIVIDE = 31;
+const OP_DIVIDE_ASSIGN = 32;
 
-export const OP_STRINGIZE = 33;
-export const OP_BITWISE_NOT = 34;
-export const OP_CONCAT = 35;
+const OP_STRINGIZE = 33;
+const OP_BITWISE_NOT = 34;
+const OP_CONCAT = 35;
 
-export const OP_PERIOD = 36;
-export const OP_QUESTION = 37;
-export const OP_COLON = 38;
-export const OP_ELLIPSIS = 39;
+const OP_PERIOD = 36;
+const OP_QUESTION = 37;
+const OP_COLON = 38;
+const OP_ELLIPSIS = 39;
 
-export const OP_LEFT_BRACKET = 40;
-export const OP_RIGHT_BRACKET = 41;
-export const OP_LEFT_PAREN = 42;
-export const OP_RIGHT_PAREN = 43;
-export const OP_LEFT_BRACE = 44;
-export const OP_RIGHT_BRACE = 45;
-export const OP_SEMICOLON = 46;
-export const OP_COMMA = 47;
-export const OP_ARROW = 48;
+const OP_LEFT_BRACKET = 40;
+const OP_RIGHT_BRACKET = 41;
+const OP_LEFT_PAREN = 42;
+const OP_RIGHT_PAREN = 43;
+const OP_LEFT_BRACE = 44;
+const OP_RIGHT_BRACE = 45;
+const OP_SEMICOLON = 46;
+const OP_COMMA = 47;
+const OP_ARROW = 48;
 
-export const OP_COUNT = 49;
+const OP_COUNT = 49;
 
-export type Operator =
+type Operator =
     | typeof OP_PLUS
     | typeof OP_PLUS_ASSIGN
     | typeof OP_INCREMENT
@@ -236,7 +236,7 @@ export type Operator =
     | typeof OP_ARROW
 ;
 
-export type Token =
+type Token =
     | { type: typeof PP_HEADER_NAME, value: number, offset: number, length: number }
     | { type: typeof PP_IDENTIFIER, value: number, offset: number, length: number }
     | { type: typeof PP_KEYWORD, value: Keyword, offset: number, length: number }
@@ -247,7 +247,7 @@ export type Token =
     | { type: typeof PP_OTHER, value: number, offset: number, length: number }
 ;
 
-export interface TokenStore {
+interface TokenStore {
     readonly tokens: number;
 
     add(type: typeof PP_HEADER_NAME, value: number, offset: number, length: number): void;
@@ -267,6 +267,68 @@ export interface TokenStore {
     length(i: number): number;
 
     debug(): Array<Token>;
+}
+
+const FNV_OFFSET = 0x811c9dc5 | 0;
+const FNV_PRIME = 0x01000193 | 0;
+
+function hash_string(source: string, offset: number, i: number): number {
+    let hash = FNV_OFFSET;
+    for (let k = offset; k < i; k++) hash = Math.imul(hash ^ source.charCodeAt(k), FNV_PRIME);
+    return hash;
+}
+
+class HashTable {
+    #table: Int32Array;
+    #mask: number;
+
+    constructor(size: number = 4096) {
+        this.#table = new Int32Array(2 * size);
+        this.#mask = size - 1;
+    }
+
+    add(hash: number, index: number): void {
+        let slot = hash & this.#mask;
+        while (this.#table[2 * slot + 1] ?? 0 !== 0) {
+            slot = (slot + 1) & this.#mask;
+        }
+        this.#table[2 * slot] = hash;
+        this.#table[2 * slot + 1] = index + 1;
+    }
+
+    slot(hash: number): number {
+        return hash & this.#mask;
+    }
+
+    hash(slot: number): number {
+        const hash = this.#table[2 * slot];
+        if (hash === undefined) throw new Error("Hash not found");
+        return hash;
+    }
+
+    index(slot: number): number {
+        const index = this.#table[2 * slot + 1];
+        if (index === undefined) throw new Error("Index not found");
+        return index - 1;
+    }
+
+    grow(): void {
+        const old = this.#table;
+        this.#table = new Int32Array(old.length * 2);
+        this.#mask = this.#table.length / 2 - 1;
+        for (let slot = 0; slot < old.length / 2; slot++) {
+            const hash = old[2 * slot];
+            const index = old[2 * slot + 1];
+            if (index === undefined || hash === undefined) throw new Error("Invalid old table entry");
+            if (index === 0) continue;
+            let newSlot = hash & this.#mask;
+            while (this.#table[2 * newSlot + 1] !== 0) {
+                newSlot = (newSlot + 1) & this.#mask;
+            }
+            this.#table[2 * newSlot] = hash;
+            this.#table[2 * newSlot + 1] = index;
+        }
+    }
 }
 
 const C_TAB = 0x09;
@@ -413,13 +475,14 @@ const KEYWORDS = [
     "while",
 ];
 
-export function tokenizer(store: TokenStore, pool: StringPool, source: string) {
+const keywordHash = new HashTable(128);
+KEYWORDS.forEach((kw, i) => keywordHash.add(hash_string(kw, 0, kw.length), i));
+
+function tokenizer(store: TokenStore, pool: StringPool, source: string) {
     const ST_INITIAL = 0;
     const ST_NEWLINE = 1;
     const ST_PREPROCESSOR = 2;
     const ST_INCLUDE = 3;
-
-    KEYWORDS.forEach((kw, i) => pool.keyword(kw, i));
     
 	let i = 0;
     let skip_index;
@@ -552,6 +615,7 @@ export function tokenizer(store: TokenStore, pool: StringPool, source: string) {
 		case C_SMALL_X:
 		case C_SMALL_Y:
 		case C_SMALL_Z:
+            type = PP_IDENTIFIER;
             let contains_splice = false;
             let hash = Math.imul(FNV_OFFSET ^ c, FNV_PRIME);
 			while (j < source.length) {
@@ -569,12 +633,23 @@ export function tokenizer(store: TokenStore, pool: StringPool, source: string) {
                 }
                 break;
 			}
-            value = pool.intern(source, offset, i, hash, contains_splice);
-            if (value < KEY_COUNT) {
-                type = PP_KEYWORD;
-            } else {
-                type = PP_IDENTIFIER;
+            let slot = keywordHash.slot(hash);
+            let index = keywordHash.index(slot++);
+            while (index !== -1) {
+                const keyword = KEYWORDS[index];
+                if (keyword === undefined) throw new Error("Keyword not found in KEYWORDS array");
+                if (contains_splice ? splice_equals(source, offset, i, keyword) : source.slice(offset, i) === keyword) {
+                    type = PP_KEYWORD;
+                    value = index;
+                    break;
+                }
+                index = keywordHash.index(slot++);
             }
+
+            if (type === PP_IDENTIFIER) {
+                value = pool.intern(source, offset, i, hash, contains_splice);
+            }
+
             if (state == ST_PREPROCESSOR && value === KEY_INCLUDE) {
 				state = ST_INCLUDE;
 			} else {
@@ -1097,7 +1172,7 @@ function skip_splice(source: string, i: number): number {
 	return skip_index;
 }
 
-export class ArrayTokenStore implements TokenStore {
+class ArrayTokenStore implements TokenStore {
     #tokens: Array<Token>;
     tokens: number;
 
@@ -1148,7 +1223,7 @@ export class ArrayTokenStore implements TokenStore {
     }
 }
 
-export class BufferTokenStore implements TokenStore {
+class BufferTokenStore implements TokenStore {
     #array: Int32Array<ArrayBuffer>;
     tokens: number;
 
@@ -1215,25 +1290,19 @@ export class BufferTokenStore implements TokenStore {
     }
 }
 
-export interface StringPool {
+interface StringPool {
     readonly strings: ReadonlyArray<string>;
 
-    keyword(str: string, index: number): void;
     intern(source: string, offset: number, i: number, hash: number, contains_splice: boolean): number;
 }
 
-export class MapStringPool implements StringPool {
+class MapStringPool implements StringPool {
     strings: string[];
     map: Map<string, number>;
 
     constructor() {
         this.strings = [];
         this.map = new Map();
-    }
-
-    keyword(str: string, index: number): void {
-        this.strings[index] = str;
-        this.map.set(str, index);
     }
 
     intern(source: string, offset: number, i: number, hash: number, contains_splice: boolean): number {
@@ -1247,73 +1316,161 @@ export class MapStringPool implements StringPool {
     }
 }
 
-const FNV_OFFSET = 0x811c9dc5 | 0;
-const FNV_PRIME = 0x01000193 | 0;
-
-export class BufferStringPool implements StringPool {
+class HashTableStringPool implements StringPool {
     strings: string[];
-    #table: Int32Array;
-    #mask: number;
+    #table: HashTable;
 
     constructor() {
         this.strings = [];
-        this.#table = new Int32Array(2 * 4096);
-        this.#mask = this.#table.length / 2 - 1;
-    }
-
-    keyword(str: string, index: number): void {
-        this.strings[index] = str;
-        let hash = FNV_OFFSET;
-        for (let k = 0; k < str.length; k++) hash = Math.imul(hash ^ str.charCodeAt(k), FNV_PRIME);
-        let slot = hash & this.#mask;
-        let entry: number;
-        while ((entry = this.#table[2 * slot + 1] ?? 0) !== 0) {
-            slot = (slot + 1) & this.#mask;
-        }
-        this.#table[2 * slot] = hash;
-        this.#table[2 * slot + 1] = index + 1;
+        this.#table = new HashTable(4096);
     }
 
     intern(source: string, offset: number, i: number, hash: number, contains_splice: boolean): number {
         const length = i - offset;
-        let slot = hash & this.#mask;
+        let slot = this.#table.slot(hash);
         let entry: number;
-        while ((entry = this.#table[2 * slot + 1] ?? 0) !== 0) {
-            if (this.#table[2 * slot] === hash) {
-                const str = this.strings[entry - 1];
+        while ((entry = this.#table.index(slot) ?? -1) !== -1) {
+            if (this.#table.hash(slot) === hash) {
+                const str = this.strings[entry];
                 if (str === undefined) throw new Error("Interned name not found");
                 if (contains_splice) {
-                    if (splice_equals(source, offset, i, str)) return entry - 1;
+                    if (splice_equals(source, offset, i, str)) return entry;
                 } else {
-                    if (str.length === length && source.startsWith(str, offset)) return entry - 1;
+                    if (str.length === length && source.startsWith(str, offset)) return entry;
                 }
             }
-            slot = (slot + 1) & this.#mask;
+            slot = slot + 1;
         }
-        return this.#insert(contains_splice ? extract_string(source, offset, i) : source.slice(offset, i), hash, slot);
+        return this.#insert(contains_splice ? extract_string(source, offset, i) : source.slice(offset, i), hash);
     }
 
-    #insert(name: string, hash: number, slot: number): number {
-        const index = this.strings.push(name) - 1;
-        this.#table[2 * slot] = hash;
-        this.#table[2 * slot + 1] = index + 1;
-        if (this.strings.length * 2 > this.#mask) this.#grow();
+    #insert(str: string, hash: number): number {
+        const index = this.strings.push(str) - 1;
+        this.#table.add(hash, index);
         return index;
     }
-
-    #grow(): void {
-        const old = this.#table;
-        this.#table = new Int32Array(old.length * 2);
-        this.#mask = this.#table.length / 2 - 1;
-        for (let k = 0; k < old.length; k += 2) {
-            const old0 = old[k];
-            const old1 = old[k + 1];
-            if (old0 === undefined || old1 === undefined) throw new Error("Invalid old table entry");
-            if (old1 === 0) continue;
-            let slot = old0 & this.#mask;
-            while (this.#table[2 * slot + 1] !== 0) slot = (slot + 1) & this.#mask;
-            this.#table[2 * slot] = old0;
-            this.#table[2 * slot + 1] = old1;
-        }
-    }
 }
+
+export {
+    PP_HEADER_NAME,
+    PP_IDENTIFIER,
+    PP_KEYWORD,
+    PP_NUMBER,
+    PP_CHARACTER_CONSTANT,
+    PP_STRING_LITERAL,
+    PP_OPERATOR,
+    PP_OTHER,
+    type PPTokenType,
+    KEY_AUTO,
+    KEY_BREAK,
+    KEY_CASE,
+    KEY_CHAR,
+    KEY_CONST,
+    KEY_CONTINUE,
+    KEY_DEFAULT,
+    KEY_DEFINE,
+    KEY_DEFINED,
+    KEY_DO,
+    KEY_DOUBLE,
+    KEY_ELIF,
+    KEY_ELSE,
+    KEY_ENDIF,
+    KEY_ENUM,
+    KEY_ERROR,
+    KEY_EXTERN,
+    KEY_FLOAT,
+    KEY_FOR,
+    KEY_GOTO,
+    KEY_IF,
+    KEY_IFDEF,
+    KEY_IFNDEF,
+    KEY_INCLUDE,
+    KEY_INT,
+    KEY_LINE,
+    KEY_LONG,
+    KEY_PRAGMA,
+    KEY_REGISTER,
+    KEY_RETURN,
+    KEY_SHORT,
+    KEY_SIGNED,
+    KEY_SIZEOF,
+    KEY_STATIC,
+    KEY_STRUCT,
+    KEY_SWITCH,
+    KEY_TYPEDEF,
+    KEY_UNDEF,
+    KEY_UNION,
+    KEY_UNSIGNED,
+    KEY_VOID,
+    KEY_VOLATILE,
+    KEY_WHILE,
+    KEY_COUNT,
+    type Keyword,
+    OP_EQUALS,
+    OP_DOUBLE,
+    OP_DOUBLE_EQUALS,
+    OP_PLUS,
+    OP_PLUS_ASSIGN,
+    OP_INCREMENT,
+    OP_MINUS,
+    OP_MINUS_ASSIGN,
+    OP_DECREMENT,
+    OP_SUBTRACT,
+    OP_NEGATE,
+    OP_AMPERSAND,
+    OP_BITWISE_AND_ASSIGN,
+    OP_LOGICAL_AND,
+    OP_BITWISE_AND,
+    OP_ADDRESS_OF,
+    OP_BITWISE_OR,
+    OP_BITWISE_OR_ASSIGN,
+    OP_LOGICAL_OR,
+    OP_LESS_THAN,
+    OP_LESS_THAN_OR_EQUAL,
+    OP_LEFT_SHIFT,
+    OP_LEFT_SHIFT_ASSIGN,
+    OP_GREATER_THAN,
+    OP_GREATER_THAN_OR_EQUAL,
+    OP_RIGHT_SHIFT,
+    OP_RIGHT_SHIFT_ASSIGN,
+    OP_LOGICAL_NOT,
+    OP_NOT_EQUAL,
+    OP_MODULO,
+    OP_MODULO_ASSIGN,
+    OP_ASTERISK,
+    OP_MULTIPLY_ASSIGN,
+    OP_MULTIPLY,
+    OP_DEREFERENCE,
+    OP_ASSIGN,
+    OP_EQUAL,
+    OP_XOR,
+    OP_XOR_ASSIGN,
+    OP_DIVIDE,
+    OP_DIVIDE_ASSIGN,
+    OP_STRINGIZE,
+    OP_BITWISE_NOT,
+    OP_CONCAT,
+    OP_PERIOD,
+    OP_QUESTION,
+    OP_COLON,
+    OP_ELLIPSIS,
+    OP_LEFT_BRACKET,
+    OP_RIGHT_BRACKET,
+    OP_LEFT_PAREN,
+    OP_RIGHT_PAREN,
+    OP_LEFT_BRACE,
+    OP_RIGHT_BRACE,
+    OP_SEMICOLON,
+    OP_COMMA,
+    OP_ARROW,
+    OP_COUNT,
+    type Operator,
+    type Token,
+    type TokenStore,
+    tokenizer,
+    ArrayTokenStore,
+    BufferTokenStore,
+    type StringPool,
+    MapStringPool,
+    HashTableStringPool,
+};
