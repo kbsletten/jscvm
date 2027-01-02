@@ -262,3 +262,9 @@ test("handles trigraph replacement in operators", () => {
 	expectDebug("??<", [{ type: PP_OPERATOR, value: OP_LEFT_BRACE, offset: 0, length: 3 }]);
 	expectDebug("??>", [{ type: PP_OPERATOR, value: OP_RIGHT_BRACE, offset: 0, length: 3 }]);
 });
+
+test("handles line splices", () => {
+	expectDebug("\\\nauto", [{ type: PP_KEYWORD, value: KEY_AUTO, offset: 2, length: 4 }]);
+	expectDebug("a\\\nuto", [{ type: PP_KEYWORD, value: KEY_AUTO, offset: 0, length: 6 }]);
+	expectDebug("au\\\nto", [{ type: PP_KEYWORD, value: KEY_AUTO, offset: 0, length: 6 }]);
+});

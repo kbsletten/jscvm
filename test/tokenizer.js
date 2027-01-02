@@ -152,7 +152,7 @@ const testCases = [
 
 for (const test of testCases) {
 	// lengthen the test source
-	test[1] = test[1].repeat(1_000_000 / test[1].length);
+	test[1] = test[1].repeat(targetSize / test[1].length);
 }
 
 for (const [name, run] of engines) {
